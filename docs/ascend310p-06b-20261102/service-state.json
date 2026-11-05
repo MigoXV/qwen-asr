@@ -1,0 +1,11 @@
+{
+  "status": "running",
+  "running": true,
+  "image": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+  "started": "2026-11-02T11:03:20.10248367Z",
+  "restart_count": 0,
+  "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+  "sysctls": {
+    "net.core.somaxconn": "1024"
+  }
+}

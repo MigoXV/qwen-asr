@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from qwen_asr.commands.options import AscendGraphMode, Device
+from qwen_asr.commands.options import AscendGraphMode, AscendSoC, Device
 from qwen_asr.inferencers.pipeline import ASRPipeline
 from qwen_asr.servicer.server import run_server
 
@@ -116,6 +116,7 @@ def start_vllm_ascend(
     triton_decode: bool = False,
     native_fia_update: bool = False,
     encoder_graph: bool = False,
+    ascend_soc: AscendSoC = AscendSoC.ASCEND_910B,
 ) -> None:
     from qwen_asr.engines.vllm.process import VLLMEngineClient
     from qwen_asr.engines.vllm.ascend.config import build_engine_config
@@ -134,6 +135,7 @@ def start_vllm_ascend(
         triton_decode=triton_decode,
         native_fia_update=native_fia_update,
         encoder_graph=encoder_graph,
+        ascend_soc=ascend_soc.value,
     )
 
     async def serve():

@@ -1,0 +1,32 @@
+[
+  {
+    "file": "rita-8k.wav",
+    "sha256": "073a08f3a55b0d360684916783da3f77c313b2b907a5ac788aa6266fd8410371",
+    "sample_rate": 8000,
+    "channels": 1,
+    "sample_width": 2,
+    "duration_s": 5.13,
+    "source": "rita.wav",
+    "conversion": "scipy.signal.resample_poly(x, 1, 2), PCM16 quantization"
+  },
+  {
+    "file": "huaqiang-8k.wav",
+    "sha256": "6322b8f7508486153be32ff56275f95b82b5c6ea3142aa168b955e9ed4b73b8c",
+    "sample_rate": 8000,
+    "channels": 1,
+    "sample_width": 2,
+    "duration_s": 11.42,
+    "source": "huaqiang.wav",
+    "conversion": "scipy.signal.resample_poly(x, 1, 2), PCM16 quantization"
+  },
+  {
+    "file": "asr_en16-8k.wav",
+    "sha256": "164789d1e401fd59b3481138a99519f50bfe085a760764bf64c76fbb9abce816",
+    "sample_rate": 8000,
+    "channels": 1,
+    "sample_width": 2,
+    "duration_s": 15.05125,
+    "source": "asr_en16.wav",
+    "conversion": "scipy.signal.resample_poly(x, 1, 2), PCM16 quantization"
+  }
+]

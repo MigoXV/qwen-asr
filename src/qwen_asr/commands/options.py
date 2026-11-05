@@ -13,3 +13,8 @@ class Device(str, Enum):
 class AscendGraphMode(str, Enum):
     FULL_DECODE_ONLY = "FULL_DECODE_ONLY"
     PIECEWISE = "PIECEWISE"
+
+
+class AscendSoC(str, Enum):
+    ASCEND_910B = "910b"
+    ASCEND_310P = "310p"

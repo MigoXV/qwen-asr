@@ -1,0 +1,302 @@
+{
+  "metadata": {
+    "revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+    "started_unix": 1793617593.7913258,
+    "workspace_diff": "",
+    "model_name": "Qwen3-ASR-0.6B",
+    "deployment": {
+      "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+      "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+      "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+      "container_started": "2026-11-02T11:03:20.10248367Z",
+      "restart_count": 0,
+      "devices": [
+        {
+          "PathOnHost": "/dev/davinci0",
+          "PathInContainer": "/dev/davinci0",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/davinci_manager",
+          "PathInContainer": "/dev/davinci_manager",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/devmm_svm",
+          "PathInContainer": "/dev/devmm_svm",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/hisi_hdc",
+          "PathInContainer": "/dev/hisi_hdc",
+          "CgroupPermissions": "rwm"
+        }
+      ],
+      "mounts": [
+        {
+          "Source": "/usr/local/bin/npu-smi",
+          "Destination": "/usr/local/bin/npu-smi",
+          "RW": false
+        },
+        {
+          "Source": "/usr/local/Ascend/driver/lib64",
+          "Destination": "/usr/local/Ascend/driver/lib64",
+          "RW": false
+        },
+        {
+          "Source": "/usr/local/Ascend/driver/version.info",
+          "Destination": "/usr/local/Ascend/driver/version.info",
+          "RW": false
+        },
+        {
+          "Source": "/etc/ascend_install.info",
+          "Destination": "/etc/ascend_install.info",
+          "RW": false
+        },
+        {
+          "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+          "Destination": "/model-bin",
+          "RW": false
+        },
+        {
+          "Source": "/usr/local/dcmi",
+          "Destination": "/usr/local/dcmi",
+          "RW": false
+        }
+      ],
+      "command": [
+        "poetry",
+        "run",
+        "python",
+        "-m",
+        "qwen_asr.commands.app",
+        "vllm-ascend",
+        "--ascend-soc",
+        "310p",
+        "--model",
+        "/model-bin",
+        "--max-new-tokens",
+        "512",
+        "--workers",
+        "128",
+        "--max-concurrent-rpcs",
+        "256",
+        "--max-model-len",
+        "896",
+        "--max-num-batched-tokens",
+        "65536",
+        "--memory-utilization",
+        "0.98",
+        "--no-enforce-eager",
+        "--async-scheduling"
+      ],
+      "sysctls": {
+        "net.core.somaxconn": "1024"
+      },
+      "somaxconn": 1024,
+      "ipc_backlog": 256,
+      "npu": {
+        "card": "Atlas 300I Duo",
+        "chip": "310P3",
+        "physical": 0,
+        "driver": "25.2.2",
+        "host": "ulang200"
+      },
+      "model": {
+        "name": "Qwen3-ASR-0.6B",
+        "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+      },
+      "dtype": "float16",
+      "enforce_eager": false,
+      "graph_mode": "FULL_DECODE_ONLY",
+      "captures": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ],
+      "execution_slots": 128,
+      "rpc_capacity": 256,
+      "max_model_len": 896,
+      "batched_tokens": 65536,
+      "memory_utilization": 0.98,
+      "kv_cache_mib": 12544,
+      "max_new_tokens": 512,
+      "async_scheduling": true,
+      "prefix_cache": false,
+      "mm_processor_cache_gb": 0
+    },
+    "servers": [
+      "192.168.0.200:50011"
+    ],
+    "dtype": "float16",
+    "workers_per_instance": 128,
+    "execution_mode": "FULL_DECODE_ONLY",
+    "clients": [
+      32,
+      64,
+      128
+    ],
+    "rounds": 1,
+    "min_round_s": 60.0,
+    "min_requests": 32,
+    "warmup": 1,
+    "python": "3.10.18",
+    "mixed": false,
+    "audio_files": {
+      "docs/ascend310p-06b-20261102/audio/rita-8k.wav": "073a08f3a55b0d360684916783da3f77c313b2b907a5ac788aa6266fd8410371"
+    },
+    "inputs": [
+      {
+        "name": "rita-8k-18.750s",
+        "duration_s": 18.75,
+        "sha256": "fa15e968e3e8e9364ca86ea6857e5b67dd51cf88858d64f8cfec8149cc379043",
+        "sample_rate": 8000
+      }
+    ],
+    "definitions": {
+      "throughput_x": "successful audio seconds / common round makespan",
+      "qps": "successful requests / common round makespan",
+      "rtf": "request completion latency / audio duration",
+      "upload": "complete PCM sent immediately; output deltas until final"
+    }
+  },
+  "summaries": [
+    {
+      "case": "rita-8k-18.750s",
+      "clients": 32,
+      "elapsed_s": 60.71730320993811,
+      "success": 801,
+      "errors": 0,
+      "throughput_x": 247.35535351546633,
+      "qps": 13.192285520824871,
+      "requests": 801,
+      "latency_s_p50": 2.39880046620965,
+      "latency_s_p95": 2.6385612785816193,
+      "latency_s_p99": 2.7461481001228094,
+      "first_packet_s_p50": 1.2260258439928293,
+      "first_packet_s_p95": 1.4669356383383274,
+      "first_packet_s_p99": 1.5182482693344355,
+      "first_text_s_p50": 1.2260258439928293,
+      "first_text_s_p95": 1.4669356383383274,
+      "first_text_s_p99": 1.5182482693344355,
+      "rtf_p50": 0.12793602486451466,
+      "rtf_p95": 0.14072326819101968,
+      "rtf_p99": 0.14646123200654984,
+      "round_throughput_x": [
+        247.35535351546633
+      ],
+      "median_throughput_x": 247.35535351546633,
+      "reference_checked": 801,
+      "reference_mismatches": 0,
+      "devices": {
+        "0": {
+          "samples": 32,
+          "util_p50": 81.0,
+          "util_p95": 87.0,
+          "util_max": 87,
+          "memory_peak_mib": 24261
+        },
+        "1": {
+          "samples": 32,
+          "util_p50": 0.0,
+          "util_p95": 0.0,
+          "util_max": 0,
+          "memory_peak_mib": 1575
+        }
+      }
+    },
+    {
+      "case": "rita-8k-18.750s",
+      "clients": 64,
+      "elapsed_s": 61.603619864210486,
+      "success": 960,
+      "errors": 0,
+      "throughput_x": 292.19062190949853,
+      "qps": 15.583499835173255,
+      "requests": 960,
+      "latency_s_p50": 4.058402055408806,
+      "latency_s_p95": 4.543810726422817,
+      "latency_s_p99": 4.958610061416403,
+      "first_packet_s_p50": 2.2123798299580812,
+      "first_packet_s_p95": 2.695096945762633,
+      "first_packet_s_p99": 2.753773698210716,
+      "first_text_s_p50": 2.2123798299580812,
+      "first_text_s_p95": 2.695096945762633,
+      "first_text_s_p99": 2.753773698210716,
+      "rtf_p50": 0.21644810962180297,
+      "rtf_p95": 0.24233657207588355,
+      "rtf_p99": 0.26445920327554145,
+      "round_throughput_x": [
+        292.19062190949853
+      ],
+      "median_throughput_x": 292.19062190949853,
+      "reference_checked": 960,
+      "reference_mismatches": 0,
+      "devices": {
+        "0": {
+          "samples": 31,
+          "util_p50": 84.0,
+          "util_p95": 89.0,
+          "util_max": 89,
+          "memory_peak_mib": 24271
+        },
+        "1": {
+          "samples": 31,
+          "util_p50": 0.0,
+          "util_p95": 0.0,
+          "util_max": 0,
+          "memory_peak_mib": 1575
+        }
+      }
+    },
+    {
+      "case": "rita-8k-18.750s",
+      "clients": 128,
+      "elapsed_s": 62.0947022465989,
+      "success": 1024,
+      "errors": 0,
+      "throughput_x": 309.2051222622883,
+      "qps": 16.49093985398871,
+      "requests": 1024,
+      "latency_s_p50": 7.658642302267253,
+      "latency_s_p95": 9.43641969501041,
+      "latency_s_p99": 10.163432184495031,
+      "first_packet_s_p50": 4.413647867739201,
+      "first_packet_s_p95": 5.500938471779227,
+      "first_packet_s_p99": 5.5448869613930585,
+      "first_text_s_p50": 4.413647867739201,
+      "first_text_s_p95": 5.500938471779227,
+      "first_text_s_p99": 5.5448869613930585,
+      "rtf_p50": 0.40846092278758683,
+      "rtf_p95": 0.5032757170672217,
+      "rtf_p99": 0.5420497165064017,
+      "round_throughput_x": [
+        309.2051222622883
+      ],
+      "median_throughput_x": 309.2051222622883,
+      "reference_checked": 1024,
+      "reference_mismatches": 0,
+      "devices": {
+        "0": {
+          "samples": 32,
+          "util_p50": 85.5,
+          "util_p95": 91.45,
+          "util_max": 92,
+          "memory_peak_mib": 24357
+        },
+        "1": {
+          "samples": 32,
+          "util_p50": 0.0,
+          "util_p95": 0.0,
+          "util_max": 0,
+          "memory_peak_mib": 1575
+        }
+      }
+    }
+  ]
+}

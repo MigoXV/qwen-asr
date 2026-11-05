@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import struct
+import socket
+import errno
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -9,7 +11,7 @@ from unittest.mock import Mock
 import numpy as np
 
 from qwen_asr.engines.errors import EngineCapacityExceeded, EngineUnavailable
-from qwen_asr.engines.vllm.process import VLLMEngineClient, _receive, _send
+from qwen_asr.engines.vllm.process import VLLMEngineClient, _receive, _send, _start_worker_listener
 
 
 class VLLMEngineClientTest(unittest.IsolatedAsyncioTestCase):
@@ -89,6 +91,39 @@ class VLLMEngineClientTest(unittest.IsolatedAsyncioTestCase):
         reader.feed_data(struct.pack("!I", 16 * 1024 * 1024))
         with self.assertRaises(ValueError):
             await _receive(reader)
+
+    async def test_256_connections_can_queue_before_worker_accepts(self):
+        limit = Path("/proc/sys/net/core/somaxconn")
+        if limit.exists() and int(limit.read_text()) < 256:
+            self.skipTest("requires net.core.somaxconn >= 256")
+
+        async def handle(reader, writer):
+            writer.close()
+            await writer.wait_closed()
+
+        self.server = await _start_worker_listener(handle, self.path, 256)
+        connections = []
+        try:
+            # No await in this burst: the listener must queue the full RPC
+            # budget while the worker event loop is busy preprocessing audio.
+            for _ in range(256):
+                connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                connection.setblocking(False)
+                connections.append(connection)
+                self.assertIn(connection.connect_ex(self.path), (0, errno.EINPROGRESS))
+        finally:
+            for connection in connections:
+                connection.close()
+
+    async def test_connection_oserror_does_not_mask_unavailable_or_leak_capacity(self):
+        from unittest.mock import AsyncMock, patch
+        writer = Mock()
+        writer.drain = AsyncMock(side_effect=OSError(107, "Transport endpoint is not connected"))
+        writer.wait_closed = AsyncMock(side_effect=OSError(107, "Transport endpoint is not connected"))
+        with patch("asyncio.open_unix_connection", new=AsyncMock(return_value=(Mock(), writer))):
+            with self.assertRaises(EngineUnavailable):
+                await anext(self.pool.transcribe_stream(np.ones(16), 16000))
+        self.assertEqual(self.pool._loads, [0])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 import grpc
@@ -21,13 +22,20 @@ def main(
     output: Path = typer.Option(...),
     server: str = typer.Option("127.0.0.1:50011"),
     audio: Path = typer.Option(Path("data-bin/rita.wav")),
+    capacity: int = typer.Option(32, min=1, max=1024),
 ):
     async def validate():
         sample_rate, inputs = variants(audio, [])
         pcm = inputs[0]["pcm"]
-        async with grpc.aio.insecure_channel(server) as channel:
-            await asyncio.wait_for(channel.channel_ready(), 30)
-            stub = UxSpeechStub(channel)
+        async with AsyncExitStack() as stack:
+            # Independent transports let a global admission-capacity check
+            # exceed any per-connection HTTP/2 stream limit.
+            options = [("grpc.use_local_subchannel_pool", 1)]
+            channels = [await stack.enter_async_context(grpc.aio.insecure_channel(server, options=options))
+                        for _ in range((capacity + 63) // 64)]
+            await asyncio.wait_for(asyncio.gather(*(c.channel_ready() for c in channels)), 30)
+            stubs = [UxSpeechStub(channel) for channel in channels]
+            stub = stubs[0]
             gate = asyncio.Event()
 
             async def messages(hold=False):
@@ -38,7 +46,8 @@ def main(
                     await gate.wait()
                 yield StreamingRecognizeRequest(audio_content=pcm)
 
-            calls = [stub.StreamingRecognize(messages(hold=True), timeout=30) for _ in range(32)]
+            calls = [stubs[i % len(stubs)].StreamingRecognize(messages(hold=True), timeout=30)
+                     for i in range(capacity)]
             readers = [asyncio.create_task(call.read()) for call in calls]
             try:
                 await asyncio.sleep(1)
@@ -46,7 +55,7 @@ def main(
                 # rejected stream (gRPC can otherwise mask it as a send error).
                 # A separate connection also bypasses the client's HTTP/2
                 # stream limit, ensuring this RPC actually reaches the server.
-                async with grpc.aio.insecure_channel(server) as extra_channel:
+                async with grpc.aio.insecure_channel(server, options=options) as extra_channel:
                     extra_stub = UxSpeechStub(extra_channel)
                     extra = extra_stub.StreamingRecognize(messages(hold=True), timeout=10)
                     status = await extra.code()
@@ -70,7 +79,7 @@ def main(
             assert not result["error"], result
             expected = "在同一个话题上纠缠不清的人，是不会讨女孩子喜欢的。"
             assert result["transcript"] == expected, result
-            return {"capacity_32_rejects_33": True, "cancel_after_first_text": True,
+            return {f"capacity_{capacity}_rejects_{capacity+1}": True, "cancel_after_first_text": True,
                     "deadline_exceeded": True, "subsequent_request_matches_expected_transcript": True,
                     "subsequent_request": result}
 

@@ -1,0 +1,841 @@
+{
+  "model": "Qwen3-ASR-0.6B",
+  "audio_duration_s": 18.75,
+  "sample_rate": 8000,
+  "pcm_bytes": 300000,
+  "rounds_per_case": 3,
+  "min_round_s": 20,
+  "records": 2428,
+  "errors": 0,
+  "reference_mismatches": 0,
+  "summaries": [
+    {
+      "workload": "cn",
+      "clients": 4,
+      "requests": 289,
+      "mean_completion_s": 0.8373366747741108,
+      "p50_completion_s": 0.8355728378519416,
+      "p95_completion_s": 0.8838883874937892,
+      "p99_completion_s": 0.8958714815601706,
+      "p95_first_text_s": 0.28854462280869486,
+      "throughput_x": 88.85920789743996,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    },
+    {
+      "workload": "cn",
+      "clients": 8,
+      "requests": 456,
+      "mean_completion_s": 1.066665715284711,
+      "p50_completion_s": 1.063568564131856,
+      "p95_completion_s": 1.119185920106247,
+      "p99_completion_s": 1.1422759943641723,
+      "p95_first_text_s": 0.46164020616561174,
+      "throughput_x": 140.54632515131075,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    },
+    {
+      "workload": "cn",
+      "clients": 16,
+      "requests": 672,
+      "mean_completion_s": 1.4938581324434683,
+      "p50_completion_s": 1.4940273202955723,
+      "p95_completion_s": 1.6466347814537585,
+      "p99_completion_s": 1.6928841676004232,
+      "p95_first_text_s": 0.7771922426763921,
+      "throughput_x": 200.65532619900384,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    },
+    {
+      "workload": "mixed",
+      "clients": 4,
+      "requests": 198,
+      "mean_completion_s": 1.271038211364713,
+      "p50_completion_s": 0.9893389069475234,
+      "p95_completion_s": 2.0234134012367577,
+      "p99_completion_s": 2.0762470911536366,
+      "p95_first_text_s": 0.2869907559826969,
+      "throughput_x": 57.54597721426587,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    },
+    {
+      "workload": "mixed",
+      "clients": 8,
+      "requests": 321,
+      "mean_completion_s": 1.5723971506940473,
+      "p50_completion_s": 1.2038323758170009,
+      "p95_completion_s": 2.5631870850920677,
+      "p99_completion_s": 2.6326021200045946,
+      "p95_first_text_s": 0.4530352894216776,
+      "throughput_x": 92.55555335451788,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    },
+    {
+      "workload": "mixed",
+      "clients": 16,
+      "requests": 492,
+      "mean_completion_s": 2.052474784324082,
+      "p50_completion_s": 1.5718519468791783,
+      "p95_completion_s": 3.5077093434985724,
+      "p99_completion_s": 3.5507957257423546,
+      "p95_first_text_s": 0.795443628495559,
+      "throughput_x": 141.1216285843018,
+      "deployment": {
+        "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+        "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+        "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+        "container_started": "2026-11-02T11:03:20.10248367Z",
+        "restart_count": 0,
+        "devices": [
+          {
+            "PathOnHost": "/dev/davinci0",
+            "PathInContainer": "/dev/davinci0",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/davinci_manager",
+            "PathInContainer": "/dev/davinci_manager",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/devmm_svm",
+            "PathInContainer": "/dev/devmm_svm",
+            "CgroupPermissions": "rwm"
+          },
+          {
+            "PathOnHost": "/dev/hisi_hdc",
+            "PathInContainer": "/dev/hisi_hdc",
+            "CgroupPermissions": "rwm"
+          }
+        ],
+        "mounts": [
+          {
+            "Source": "/usr/local/bin/npu-smi",
+            "Destination": "/usr/local/bin/npu-smi",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/lib64",
+            "Destination": "/usr/local/Ascend/driver/lib64",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/Ascend/driver/version.info",
+            "Destination": "/usr/local/Ascend/driver/version.info",
+            "RW": false
+          },
+          {
+            "Source": "/etc/ascend_install.info",
+            "Destination": "/etc/ascend_install.info",
+            "RW": false
+          },
+          {
+            "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+            "Destination": "/model-bin",
+            "RW": false
+          },
+          {
+            "Source": "/usr/local/dcmi",
+            "Destination": "/usr/local/dcmi",
+            "RW": false
+          }
+        ],
+        "command": [
+          "poetry",
+          "run",
+          "python",
+          "-m",
+          "qwen_asr.commands.app",
+          "vllm-ascend",
+          "--ascend-soc",
+          "310p",
+          "--model",
+          "/model-bin",
+          "--max-new-tokens",
+          "512",
+          "--workers",
+          "128",
+          "--max-concurrent-rpcs",
+          "256",
+          "--max-model-len",
+          "896",
+          "--max-num-batched-tokens",
+          "65536",
+          "--memory-utilization",
+          "0.98",
+          "--no-enforce-eager",
+          "--async-scheduling"
+        ],
+        "sysctls": {
+          "net.core.somaxconn": "1024"
+        },
+        "somaxconn": 1024,
+        "ipc_backlog": 256,
+        "npu": {
+          "card": "Atlas 300I Duo",
+          "chip": "310P3",
+          "physical": 0,
+          "driver": "25.2.2",
+          "host": "ulang200"
+        },
+        "model": {
+          "name": "Qwen3-ASR-0.6B",
+          "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+        },
+        "dtype": "float16",
+        "enforce_eager": false,
+        "graph_mode": "FULL_DECODE_ONLY",
+        "captures": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128
+        ],
+        "execution_slots": 128,
+        "rpc_capacity": 256,
+        "max_model_len": 896,
+        "batched_tokens": 65536,
+        "memory_utilization": 0.98,
+        "kv_cache_mib": 12544,
+        "max_new_tokens": 512,
+        "async_scheduling": true,
+        "prefix_cache": false,
+        "mm_processor_cache_gb": 0
+      },
+      "client_revision": "e6f4900b18b8789f70006c83cf89999f79f6d7b9"
+    }
+  ]
+}

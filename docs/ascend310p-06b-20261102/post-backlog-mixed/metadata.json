@@ -1,0 +1,178 @@
+{
+  "revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+  "started_unix": 1793617793.4091346,
+  "workspace_diff": "",
+  "model_name": "Qwen3-ASR-0.6B",
+  "deployment": {
+    "image_id": "sha256:974fc9696918970ee53ee49d50b2a32480f8151172ae3c84d0b4bf013f91eb92",
+    "source_revision": "13d9549e3ff3f0c03d6e6d5143490889c316a8fd",
+    "container_id": "85044529a7a4a68af46f07e86fcbf43ae73a9ed1e65be26e5cb8cf0088a2258d",
+    "container_started": "2026-11-02T11:03:20.10248367Z",
+    "restart_count": 0,
+    "devices": [
+      {
+        "PathOnHost": "/dev/davinci0",
+        "PathInContainer": "/dev/davinci0",
+        "CgroupPermissions": "rwm"
+      },
+      {
+        "PathOnHost": "/dev/davinci_manager",
+        "PathInContainer": "/dev/davinci_manager",
+        "CgroupPermissions": "rwm"
+      },
+      {
+        "PathOnHost": "/dev/devmm_svm",
+        "PathInContainer": "/dev/devmm_svm",
+        "CgroupPermissions": "rwm"
+      },
+      {
+        "PathOnHost": "/dev/hisi_hdc",
+        "PathInContainer": "/dev/hisi_hdc",
+        "CgroupPermissions": "rwm"
+      }
+    ],
+    "mounts": [
+      {
+        "Source": "/usr/local/bin/npu-smi",
+        "Destination": "/usr/local/bin/npu-smi",
+        "RW": false
+      },
+      {
+        "Source": "/usr/local/Ascend/driver/lib64",
+        "Destination": "/usr/local/Ascend/driver/lib64",
+        "RW": false
+      },
+      {
+        "Source": "/usr/local/Ascend/driver/version.info",
+        "Destination": "/usr/local/Ascend/driver/version.info",
+        "RW": false
+      },
+      {
+        "Source": "/etc/ascend_install.info",
+        "Destination": "/etc/ascend_install.info",
+        "RW": false
+      },
+      {
+        "Source": "/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B",
+        "Destination": "/model-bin",
+        "RW": false
+      },
+      {
+        "Source": "/usr/local/dcmi",
+        "Destination": "/usr/local/dcmi",
+        "RW": false
+      }
+    ],
+    "command": [
+      "poetry",
+      "run",
+      "python",
+      "-m",
+      "qwen_asr.commands.app",
+      "vllm-ascend",
+      "--ascend-soc",
+      "310p",
+      "--model",
+      "/model-bin",
+      "--max-new-tokens",
+      "512",
+      "--workers",
+      "128",
+      "--max-concurrent-rpcs",
+      "256",
+      "--max-model-len",
+      "896",
+      "--max-num-batched-tokens",
+      "65536",
+      "--memory-utilization",
+      "0.98",
+      "--no-enforce-eager",
+      "--async-scheduling"
+    ],
+    "sysctls": {
+      "net.core.somaxconn": "1024"
+    },
+    "somaxconn": 1024,
+    "ipc_backlog": 256,
+    "npu": {
+      "card": "Atlas 300I Duo",
+      "chip": "310P3",
+      "physical": 0,
+      "driver": "25.2.2",
+      "host": "ulang200"
+    },
+    "model": {
+      "name": "Qwen3-ASR-0.6B",
+      "sha256": "79d6cbd4c98c7bbffe9db2edac07f56cd6637d0d5944b27f6c2b8353840323ea"
+    },
+    "dtype": "float16",
+    "enforce_eager": false,
+    "graph_mode": "FULL_DECODE_ONLY",
+    "captures": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "execution_slots": 128,
+    "rpc_capacity": 256,
+    "max_model_len": 896,
+    "batched_tokens": 65536,
+    "memory_utilization": 0.98,
+    "kv_cache_mib": 12544,
+    "max_new_tokens": 512,
+    "async_scheduling": true,
+    "prefix_cache": false,
+    "mm_processor_cache_gb": 0
+  },
+  "servers": [
+    "192.168.0.200:50011"
+  ],
+  "dtype": "float16",
+  "workers_per_instance": 128,
+  "execution_mode": "FULL_DECODE_ONLY",
+  "clients": [
+    128
+  ],
+  "rounds": 1,
+  "min_round_s": 60.0,
+  "min_requests": 32,
+  "warmup": 1,
+  "python": "3.10.18",
+  "mixed": true,
+  "audio_files": {
+    "docs/ascend310p-06b-20261102/audio/rita-8k.wav": "073a08f3a55b0d360684916783da3f77c313b2b907a5ac788aa6266fd8410371",
+    "docs/ascend310p-06b-20261102/audio/huaqiang-8k.wav": "6322b8f7508486153be32ff56275f95b82b5c6ea3142aa168b955e9ed4b73b8c",
+    "docs/ascend310p-06b-20261102/audio/asr_en16-8k.wav": "164789d1e401fd59b3481138a99519f50bfe085a760764bf64c76fbb9abce816"
+  },
+  "inputs": [
+    {
+      "name": "rita-8k-18.750s",
+      "duration_s": 18.75,
+      "sha256": "fa15e968e3e8e9364ca86ea6857e5b67dd51cf88858d64f8cfec8149cc379043",
+      "sample_rate": 8000
+    },
+    {
+      "name": "huaqiang-8k-18.750s",
+      "duration_s": 18.75,
+      "sha256": "e6c631f0444fedd13ae572e625dc40665395661317528e85a8c418854c10f7f6",
+      "sample_rate": 8000
+    },
+    {
+      "name": "asr_en16-8k-18.750s",
+      "duration_s": 18.75,
+      "sha256": "f3dd48481161aec7c026e7a0fbb88468f154b1209d2f4aabd6ed9d459f4fcb62",
+      "sample_rate": 8000
+    }
+  ],
+  "definitions": {
+    "throughput_x": "successful audio seconds / common round makespan",
+    "qps": "successful requests / common round makespan",
+    "rtf": "request completion latency / audio duration",
+    "upload": "complete PCM sent immediately; output deltas until final"
+  }
+}

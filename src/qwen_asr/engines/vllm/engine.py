@@ -27,7 +27,6 @@ from vllm.engine.arg_utils import AsyncEngineArgs
 from vllm.engine.async_llm_engine import AsyncLLMEngine
 from vllm.sampling_params import RequestOutputKind
 
-from qwen_asr.models.transformers.processing_qwen3_asr import Qwen3ASRProcessor
 from qwen_asr.engines.vllm.utils import filter_async_engine_kwargs
 
 logger = logging.getLogger(__name__)
@@ -51,10 +50,23 @@ class VLLMEngine:
         cls,
         model: str,
         max_new_tokens: Optional[int] = 4096,
+        ascend_soc: str | None = None,
         **kwargs,
     ) -> "VLLMEngine":
+        from qwen_asr.engines.vllm.plugin import uses_upstream_asr
+
+        upstream = uses_upstream_asr()
+        if ascend_soc is not None and upstream != (ascend_soc == "310p"):
+            raise ValueError(f"Requested Ascend SoC {ascend_soc} does not match the device")
+        if upstream:
+            from vllm.transformers_utils.processors.qwen3_asr import Qwen3ASRProcessor
+        else:
+            from qwen_asr.models.transformers.processing_qwen3_asr import Qwen3ASRProcessor
+
         # 只透传 AsyncEngineArgs 支持的 vLLM 参数。
         engine_kwargs = filter_async_engine_kwargs(AsyncEngineArgs, kwargs)
+        if upstream and set(kwargs) != set(engine_kwargs):
+            raise ValueError("The 310P runtime does not support all requested engine options")
         llm = AsyncLLMEngine.from_engine_args(
             AsyncEngineArgs(model=model, **engine_kwargs)
         )

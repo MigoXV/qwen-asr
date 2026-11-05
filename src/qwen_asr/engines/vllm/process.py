@@ -47,7 +47,15 @@ async def _send(writer: asyncio.StreamWriter, **message) -> None:
     await writer.drain()
 
 
-async def _serve_worker(path: str, config: dict, ready, parent_pid: int) -> None:
+async def _start_worker_listener(handle, path: str, max_inflight: int):
+    limit = Path("/proc/sys/net/core/somaxconn")
+    if limit.exists() and int(limit.read_text()) < max_inflight:
+        raise ValueError(f"RPC capacity {max_inflight} exceeds net.core.somaxconn; "
+                         "start the container with --sysctl net.core.somaxconn=1024")
+    return await asyncio.start_unix_server(handle, path=path, backlog=max_inflight)
+
+
+async def _serve_worker(path: str, config: dict, ready, parent_pid: int, max_inflight: int) -> None:
     from qwen_asr.inferencers.vllm.inferencer import VLLMInferencer
 
     engine = VLLMInferencer.LLM(**config)
@@ -112,7 +120,7 @@ async def _serve_worker(path: str, config: dict, ready, parent_pid: int) -> None
 
     supervisor = asyncio.create_task(supervise_engine())
     try:
-        server = await asyncio.start_unix_server(handle, path=path)
+        server = await _start_worker_listener(handle, path, max_inflight)
         ready.send_bytes(json.dumps({"ready": True, "pid": os.getpid()}).encode())
         ready.close()
         async with server:
@@ -126,14 +134,14 @@ async def _serve_worker(path: str, config: dict, ready, parent_pid: int) -> None
         await engine.aclose()
 
 
-def _worker_main(path: str, config: dict, ready, parent_pid: int) -> None:
+def _worker_main(path: str, config: dict, ready, parent_pid: int, max_inflight: int) -> None:
     # Linux parent death signal also protects launches outside systemd.
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)
     if os.getppid() != parent_pid:
         return
     logging.basicConfig(level=logging.INFO)
     try:
-        asyncio.run(_serve_worker(path, config, ready, parent_pid))
+        asyncio.run(_serve_worker(path, config, ready, parent_pid, max_inflight))
     except BaseException as exc:
         with suppress(Exception):
             ready.send_bytes(json.dumps({"ready": False, "error": str(exc)}).encode())
@@ -182,7 +190,7 @@ class VLLMEngineClient:
                 receiver, sender = ctx.Pipe(duplex=False)
                 process = ctx.Process(
                     target=_worker_main,
-                    args=(path, self.engine_config, sender, os.getpid()),
+                    args=(path, self.engine_config, sender, os.getpid(), self.max_inflight),
                     name=f"qwen-asr-worker-{index}",
                 )
                 process.start()
@@ -249,7 +257,7 @@ class VLLMEngineClient:
                     raise EngineUnavailable("Unknown engine response")
                 sequence += 1
                 yield message["text"]
-        except (ConnectionError, asyncio.IncompleteReadError) as exc:
+        except (OSError, asyncio.IncompleteReadError) as exc:
             raise EngineUnavailable("Engine connection lost") from exc
         finally:
             self._loads[index] -= 1
@@ -261,7 +269,7 @@ class VLLMEngineClient:
             if writer:
                 self._writers.discard(writer)
                 writer.close()
-                with suppress(ConnectionError):
+                with suppress(OSError):
                     await writer.wait_closed()
 
     async def aclose(self) -> None:

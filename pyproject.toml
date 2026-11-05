@@ -8,10 +8,10 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
-"numpy==1.26.4",
+"numpy>=1.26.4,<3",
 "librosa",
 "sox",
-"transformers (>=4.56.0,<5)",
+"transformers (>=4.56.0,<6)",
 "grpcio (>=1.78.0,<2.0.0)",
 "protobuf (>=6.33.5,<7.0.0)",
 "typer (>=0.24.0,<0.25.0)",

@@ -1,0 +1,78 @@
+         119602 function calls (117259 primitive calls) in 4.757 seconds
+
+   Ordered by: cumulative time
+   List reduced from 697 to 70 due to restriction <70>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.759    4.759 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/llm.py:422(generate)
+        1    0.000    0.000    4.759    4.759 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:326(_run_completion)
+        1    0.000    0.000    4.065    4.065 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:573(_run_engine)
+       84    0.001    0.000    4.062    0.048 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/llm_engine.py:287(step)
+      180    0.001    0.000    4.033    0.022 /usr/local/lib/python3.10/queue.py:154(get)
+       84    0.000    0.000    4.032    0.048 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/core_client.py:834(get_output)
+       83    0.000    0.000    4.030    0.049 /usr/local/lib/python3.10/threading.py:288(wait)
+      672    4.030    0.006    4.030    0.006 {method 'acquire' of '_thread.lock' objects}
+        1    0.000    0.000    0.693    0.693 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:290(_add_completion_requests)
+        1    0.000    0.000    0.693    0.693 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:523(_render_and_add_requests)
+       33    0.000    0.000    0.642    0.019 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:309(<genexpr>)
+       32    0.000    0.000    0.640    0.020 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:145(_preprocess_cmpl_one)
+       32    0.000    0.000    0.640    0.020 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:109(_preprocess_cmpl)
+       32    0.000    0.000    0.639    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:932(render_cmpl)
+       32    0.000    0.000    0.627    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:950(<listcomp>)
+       32    0.000    0.000    0.627    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:892(process_for_engine)
+       32    0.000    0.000    0.627    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:815(_process_singleton)
+       32    0.000    0.000    0.627    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/hf.py:1089(_process_tokens)
+       32    0.000    0.000    0.626    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:726(_process_tokens)
+       32    0.001    0.000    0.626    0.020 /opt/qwen-asr-vendor/vllm/vllm/renderers/base.py:686(_process_multimodal)
+       32    0.000    0.000    0.620    0.019 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1663(apply)
+       32    0.000    0.000    0.611    0.019 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1441(_cached_apply_hf_processor)
+       32    0.001    0.000    0.610    0.019 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1398(_apply_hf_processor)
+       32    0.000    0.000    0.569    0.018 /opt/qwen-asr-vendor/vllm/vllm/model_executor/models/qwen2_5_omni_thinker.py:821(_apply_hf_processor_main)
+       32    0.000    0.000    0.569    0.018 /opt/qwen-asr-vendor/vllm/vllm/model_executor/models/qwen2_5_omni_thinker.py:854(_apply_hf_processor_mm_only)
+       32    0.001    0.000    0.567    0.018 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1135(_apply_hf_processor_text_mm)
+       32    0.001    0.000    0.563    0.018 /opt/qwen-asr-vendor/vllm/vllm/model_executor/models/qwen3_omni_moe_thinker.py:1223(_call_hf_processor)
+       32    0.011    0.000    0.558    0.017 /opt/qwen-asr-vendor/vllm/vllm/model_executor/models/qwen2_5_omni_thinker.py:464(_call_hf_processor)
+       32    0.000    0.000    0.542    0.017 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1097(_call_hf_processor)
+       32    0.001    0.000    0.541    0.017 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/context.py:244(call_hf_processor)
+       32    0.001    0.000    0.533    0.017 /opt/qwen-asr-vendor/vllm/vllm/transformers_utils/processors/qwen3_asr.py:83(__call__)
+       32    0.002    0.000    0.460    0.014 /usr/local/lib/python3.10/site-packages/transformers/models/whisper/feature_extraction_whisper.py:189(__call__)
+       32    0.071    0.002    0.410    0.013 /usr/local/lib/python3.10/site-packages/transformers/models/whisper/feature_extraction_whisper.py:135(_torch_extract_fbank_features)
+       32    0.001    0.000    0.200    0.006 /usr/local/lib/python3.10/site-packages/torch/functional.py:508(stft)
+       32    0.170    0.005    0.170    0.005 {built-in method torch.stft}
+       32    0.084    0.003    0.084    0.003 {method 'abs' of 'torch._C.TensorBase' objects}
+       32    0.000    0.000    0.050    0.002 /opt/qwen-asr-vendor/vllm/vllm/entrypoints/offline_utils.py:552(_add_request)
+       32    0.000    0.000    0.050    0.002 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/llm_engine.py:209(add_request)
+       64    0.001    0.000    0.049    0.001 /usr/local/lib/python3.10/site-packages/transformers/tokenization_utils_tokenizers.py:857(_encode_plus)
+       32    0.000    0.000    0.045    0.001 /opt/qwen-asr-vendor/vllm/vllm/tokenizers/hf.py:92(__call__)
+       64    0.043    0.001    0.043    0.001 {method 'encode_batch' of 'tokenizers.Tokenizer' objects}
+       32    0.001    0.000    0.043    0.001 /usr/local/lib/python3.10/site-packages/transformers/tokenization_utils_base.py:2403(__call__)
+      128    0.001    0.000    0.039    0.000 /usr/local/lib/python3.10/site-packages/transformers/feature_extraction_utils.py:75(__init__)
+      128    0.001    0.000    0.037    0.000 /usr/local/lib/python3.10/site-packages/transformers/feature_extraction_utils.py:158(convert_to_tensors)
+       96    0.037    0.000    0.037    0.000 {built-in method numpy.asarray}
+       32    0.001    0.000    0.035    0.001 /usr/local/lib/python3.10/site-packages/transformers/feature_extraction_sequence_utils.py:51(pad)
+       32    0.000    0.000    0.032    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/processing/processor.py:1055(_get_mm_prompt_updates)
+       32    0.000    0.000    0.030    0.001 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/core_client.py:871(add_request)
+       32    0.000    0.000    0.030    0.001 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/core_client.py:846(_send_input)
+       32    0.001    0.000    0.029    0.001 /opt/qwen-asr-vendor/vllm/vllm/model_executor/models/qwen3_asr.py:210(_get_prompt_updates)
+       32    0.029    0.001    0.029    0.001 {method 'log10' of 'torch._C.TensorBase' objects}
+       84    0.008    0.000    0.029    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/engine/output_processor.py:576(process_outputs)
+       32    0.000    0.000    0.027    0.001 /usr/local/lib/python3.10/site-packages/torch/nn/functional.py:5337(pad)
+       32    0.027    0.001    0.027    0.001 {built-in method torch._C._nn.pad}
+       64    0.000    0.000    0.025    0.000 /usr/local/lib/python3.10/site-packages/transformers/feature_extraction_utils.py:147(as_tensor)
+       32    0.000    0.000    0.023    0.001 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:166(encode)
+       32    0.001    0.000    0.023    0.001 {method 'encode' of 'msgspec.msgpack.Encoder' objects}
+       96    0.000    0.000    0.022    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:191(enc_hook)
+       32    0.000    0.000    0.021    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/inputs.py:971(get_data)
+       32    0.000    0.000    0.021    0.001 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:281(_encode_mm_item)
+       32    0.000    0.000    0.021    0.001 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:282(<dictcomp>)
+       96    0.000    0.000    0.021    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:284(_encode_mm_field_elem)
+       32    0.000    0.000    0.020    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/inputs.py:981(<dictcomp>)
+       32    0.000    0.000    0.020    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/inputs.py:982(<listcomp>)
+       64    0.000    0.000    0.020    0.000 /opt/qwen-asr-vendor/vllm/vllm/multimodal/utils.py:188(group_and_batch_mm_items)
+       96    0.000    0.000    0.019    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:292(_encode_nested_tensors)
+       96    0.001    0.000    0.019    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/serial_utils.py:257(_encode_tensor)
+       32    0.000    0.000    0.019    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/utils.py:167(_batch_mm_items)
+       96    0.001    0.000    0.018    0.000 /opt/qwen-asr-vendor/vllm/vllm/v1/utils.py:700(tensor_data)
+       32    0.000    0.000    0.018    0.001 /opt/qwen-asr-vendor/vllm/vllm/multimodal/utils.py:178(<dictcomp>)
+
+

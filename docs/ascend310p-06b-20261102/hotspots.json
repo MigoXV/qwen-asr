@@ -1,0 +1,2345 @@
+{
+  "before": {
+    "host_self": [
+      {
+        "name": "Event::synchronize",
+        "calls": 84,
+        "host_self_ms": 2424.9753599999995
+      },
+      {
+        "name": "aten::copy_",
+        "calls": 5025,
+        "host_self_ms": 471.8075599999989
+      },
+      {
+        "name": "aten::index",
+        "calls": 173,
+        "host_self_ms": 351.1097600000001
+      },
+      {
+        "name": "empty_tensor",
+        "calls": 6722,
+        "host_self_ms": 43.55596000000006
+      },
+      {
+        "name": "aten::as_strided",
+        "calls": 12776,
+        "host_self_ms": 34.071240000000024
+      },
+      {
+        "name": "aten::_pin_memory",
+        "calls": 247,
+        "host_self_ms": 27.27079000000001
+      },
+      {
+        "name": "npu::npu_rms_norm",
+        "calls": 285,
+        "host_self_ms": 25.895579999999995
+      },
+      {
+        "name": "aten::slice",
+        "calls": 8133,
+        "host_self_ms": 23.122520000000044
+      },
+      {
+        "name": "aten::arange",
+        "calls": 197,
+        "host_self_ms": 20.39512999999999
+      },
+      {
+        "name": "vllm::unified_attention_with_output",
+        "calls": 140,
+        "host_self_ms": 19.01434
+      },
+      {
+        "name": "aclnnInplaceCopy",
+        "calls": 2706,
+        "host_self_ms": 18.532999999999987
+      },
+      {
+        "name": "aten::native_layer_norm",
+        "calls": 185,
+        "host_self_ms": 18.24509
+      },
+      {
+        "name": "Event::record",
+        "calls": 84,
+        "host_self_ms": 18.12739
+      },
+      {
+        "name": "aten::item",
+        "calls": 340,
+        "host_self_ms": 16.479089999999996
+      },
+      {
+        "name": "vllm::unquantized_gemm",
+        "calls": 935,
+        "host_self_ms": 15.45607
+      },
+      {
+        "name": "aten::matmul",
+        "calls": 649,
+        "host_self_ms": 13.383949999999992
+      },
+      {
+        "name": "aten::view",
+        "calls": 3118,
+        "host_self_ms": 13.254230000000002
+      },
+      {
+        "name": "aten::empty_strided",
+        "calls": 1392,
+        "host_self_ms": 10.966530000000018
+      },
+      {
+        "name": "acl_memcpy_host_to_device",
+        "calls": 1109,
+        "host_self_ms": 8.8998
+      },
+      {
+        "name": "aten::add",
+        "calls": 962,
+        "host_self_ms": 8.706270000000007
+      }
+    ],
+    "api": [
+      {
+        "name": "aclrtSynchronizeEvent",
+        "calls": 84,
+        "host_total_ms": 2404.6461099999997
+      },
+      {
+        "name": "aclrtSynchronizeStream",
+        "calls": 130,
+        "host_total_ms": 663.5761600000001
+      },
+      {
+        "name": "aclnnNonzeroV2",
+        "calls": 15,
+        "host_total_ms": 346.93023
+      },
+      {
+        "name": "launch",
+        "calls": 11221,
+        "host_total_ms": 166.66618
+      },
+      {
+        "name": "aclnnInplaceCopy",
+        "calls": 2706,
+        "host_total_ms": 110.58783
+      },
+      {
+        "name": "aclrtLaunchKernelWithHostArgs",
+        "calls": 10045,
+        "host_total_ms": 87.30581
+      },
+      {
+        "name": "aclnnInplaceCopyGetWorkspaceSize",
+        "calls": 1478,
+        "host_total_ms": 48.242779999999996
+      },
+      {
+        "name": "aclrtSynchronizeStreamWithTimeout",
+        "calls": 112,
+        "host_total_ms": 33.576629999999994
+      },
+      {
+        "name": "aclnnLayerNorm",
+        "calls": 185,
+        "host_total_ms": 30.17429
+      },
+      {
+        "name": "aclrtMemcpyAsync",
+        "calls": 2184,
+        "host_total_ms": 29.4773
+      },
+      {
+        "name": "aclnnCat",
+        "calls": 173,
+        "host_total_ms": 28.7671
+      },
+      {
+        "name": "aclrtQueryEventStatus",
+        "calls": 275,
+        "host_total_ms": 26.57588
+      },
+      {
+        "name": "aclnnMatmulWeightNz",
+        "calls": 1019,
+        "host_total_ms": 25.65249
+      },
+      {
+        "name": "PagedAttentionOperation::Execute",
+        "calls": 112,
+        "host_total_ms": 24.81032
+      },
+      {
+        "name": "aclnnRmsNorm",
+        "calls": 285,
+        "host_total_ms": 19.17795
+      },
+      {
+        "name": "aclnnRmsNormGetWorkspaceSize",
+        "calls": 285,
+        "host_total_ms": 16.77832
+      },
+      {
+        "name": "aclnnContiguous",
+        "calls": 280,
+        "host_total_ms": 13.14556
+      },
+      {
+        "name": "aclrtRecordEvent",
+        "calls": 906,
+        "host_total_ms": 11.81714
+      },
+      {
+        "name": "aclnnLayerNormWithImplModeGetWorkspaceSize",
+        "calls": 185,
+        "host_total_ms": 10.86425
+      },
+      {
+        "name": "SelfAttentionOperation::Execute",
+        "calls": 118,
+        "host_total_ms": 10.36561
+      }
+    ],
+    "ops": [
+      {
+        "Device_id": "0",
+        "OP Type": "MatMulV2",
+        "Core Type": "AI_CORE",
+        "Count": "9867",
+        "Total Time(us)": "1149486.693",
+        "Min Time(us)": "25.312",
+        "Avg Time(us)": "116.498",
+        "Max Time(us)": "2698.255",
+        "Ratio(%)": "30.837"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "paged_attention_decoder_mask_0",
+        "Core Type": "AI_CORE",
+        "Count": "2212",
+        "Total Time(us)": "910883.808",
+        "Min Time(us)": "34.219",
+        "Avg Time(us)": "411.792",
+        "Max Time(us)": "478.125",
+        "Ratio(%)": "24.436"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PagedAttentionDecoderNzMaskKernel",
+        "Core Type": "AI_CORE",
+        "Count": "112",
+        "Total Time(us)": "315208.839",
+        "Min Time(us)": "2171.276",
+        "Avg Time(us)": "2814.365",
+        "Max Time(us)": "3681.328",
+        "Ratio(%)": "8.456"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData",
+        "Core Type": "AI_CORE",
+        "Count": "987",
+        "Total Time(us)": "164988.454",
+        "Min Time(us)": "2.213",
+        "Avg Time(us)": "167.162",
+        "Max Time(us)": "10612.395",
+        "Ratio(%)": "4.426"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Conv2D",
+        "Core Type": "AI_CORE",
+        "Count": "15",
+        "Total Time(us)": "120143.717",
+        "Min Time(us)": "643.724",
+        "Avg Time(us)": "8009.581",
+        "Max Time(us)": "25593.774",
+        "Ratio(%)": "3.223"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "109",
+        "Total Time(us)": "115761.609",
+        "Min Time(us)": "31.588",
+        "Avg Time(us)": "1062.033",
+        "Max Time(us)": "19274.973",
+        "Ratio(%)": "3.106"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_CORE",
+        "Count": "110",
+        "Total Time(us)": "104882.442",
+        "Min Time(us)": "27.604",
+        "Avg Time(us)": "953.477",
+        "Max Time(us)": "17444.921",
+        "Ratio(%)": "2.814"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "SwiGlu",
+        "Core Type": "AI_CORE",
+        "Count": "2352",
+        "Total Time(us)": "93962.052",
+        "Min Time(us)": "8.984",
+        "Avg Time(us)": "39.95",
+        "Max Time(us)": "806.224",
+        "Ratio(%)": "2.521"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "4788",
+        "Total Time(us)": "87550.966",
+        "Min Time(us)": "2.474",
+        "Avg Time(us)": "18.285",
+        "Max Time(us)": "439.427",
+        "Ratio(%)": "2.349"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Slice",
+        "Core Type": "AI_CORE",
+        "Count": "8566",
+        "Total Time(us)": "72586.892",
+        "Min Time(us)": "1.172",
+        "Avg Time(us)": "8.474",
+        "Max Time(us)": "205.339",
+        "Ratio(%)": "1.947"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "185",
+        "Total Time(us)": "66264.764",
+        "Min Time(us)": "46.849",
+        "Avg Time(us)": "358.188",
+        "Max Time(us)": "628.281",
+        "Ratio(%)": "1.778"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_CORE",
+        "Count": "185",
+        "Total Time(us)": "65163.511",
+        "Min Time(us)": "53.177",
+        "Avg Time(us)": "352.235",
+        "Max Time(us)": "624.713",
+        "Ratio(%)": "1.748"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "AddRmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "4704",
+        "Total Time(us)": "56404.849",
+        "Min Time(us)": "3.099",
+        "Avg Time(us)": "11.991",
+        "Max Time(us)": "213.542",
+        "Ratio(%)": "1.513"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Add",
+        "Core Type": "AI_CORE",
+        "Count": "590",
+        "Total Time(us)": "43587.501",
+        "Min Time(us)": "1.797",
+        "Avg Time(us)": "73.877",
+        "Max Time(us)": "263.125",
+        "Ratio(%)": "1.169"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ViewCopy",
+        "Core Type": "AI_CPU",
+        "Count": "336",
+        "Total Time(us)": "40187.367",
+        "Min Time(us)": "62.656",
+        "Avg Time(us)": "119.605",
+        "Max Time(us)": "392.188",
+        "Ratio(%)": "1.078"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNdToNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "466",
+        "Total Time(us)": "38332.294",
+        "Min Time(us)": "4.661",
+        "Avg Time(us)": "82.258",
+        "Max Time(us)": "303.099",
+        "Ratio(%)": "1.028"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ApplyRotaryPosEmb",
+        "Core Type": "AI_CORE",
+        "Count": "2352",
+        "Total Time(us)": "36996.665",
+        "Min Time(us)": "3.281",
+        "Avg Time(us)": "15.73",
+        "Max Time(us)": "274.375",
+        "Ratio(%)": "0.993"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReshapeAndCacheNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "140",
+        "Total Time(us)": "34707.968",
+        "Min Time(us)": "31.38",
+        "Avg Time(us)": "247.914",
+        "Max Time(us)": "407.24",
+        "Ratio(%)": "0.931"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "reshape_and_cache_nz_210000000",
+        "Core Type": "AI_CORE",
+        "Count": "2212",
+        "Total Time(us)": "29248.301",
+        "Min Time(us)": "1.823",
+        "Avg Time(us)": "13.223",
+        "Max Time(us)": "17.109",
+        "Ratio(%)": "0.785"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "UnpadFlashAttentionNzEncoderKernel",
+        "Core Type": "AI_CORE",
+        "Count": "118",
+        "Total Time(us)": "26913.462",
+        "Min Time(us)": "44.714",
+        "Avg Time(us)": "228.08",
+        "Max Time(us)": "400.859",
+        "Ratio(%)": "0.722"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TensorMove",
+        "Core Type": "AI_CORE",
+        "Count": "2605",
+        "Total Time(us)": "23617.393",
+        "Min Time(us)": "1.094",
+        "Avg Time(us)": "9.066",
+        "Max Time(us)": "222.786",
+        "Ratio(%)": "0.634"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Mul",
+        "Core Type": "AI_CORE",
+        "Count": "375",
+        "Total Time(us)": "23306.324",
+        "Min Time(us)": "1.641",
+        "Avg Time(us)": "62.15",
+        "Max Time(us)": "317.969",
+        "Ratio(%)": "0.625"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNzToNdKernel",
+        "Core Type": "AI_CORE",
+        "Count": "230",
+        "Total Time(us)": "18996.822",
+        "Min Time(us)": "5.417",
+        "Avg Time(us)": "82.595",
+        "Max Time(us)": "232.396",
+        "Ratio(%)": "0.51"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ArgMaxV2",
+        "Core Type": "AI_CORE",
+        "Count": "84",
+        "Total Time(us)": "16830.989",
+        "Min Time(us)": "23.125",
+        "Avg Time(us)": "200.369",
+        "Max Time(us)": "213.255",
+        "Ratio(%)": "0.452"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_1f7d09915723c246d8ed94ed83374eb7_high_performance_2002221104",
+        "Core Type": "AI_CORE",
+        "Count": "2156",
+        "Total Time(us)": "14379.611",
+        "Min Time(us)": "5.13",
+        "Avg Time(us)": "6.67",
+        "Max Time(us)": "10.312",
+        "Ratio(%)": "0.386"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CORE",
+        "Count": "711",
+        "Total Time(us)": "10629.195",
+        "Min Time(us)": "0.99",
+        "Avg Time(us)": "14.95",
+        "Max Time(us)": "106.12",
+        "Ratio(%)": "0.285"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Transpose",
+        "Core Type": "AI_CORE",
+        "Count": "970",
+        "Total Time(us)": "9840.288",
+        "Min Time(us)": "5.365",
+        "Avg Time(us)": "10.145",
+        "Max Time(us)": "774.61",
+        "Ratio(%)": "0.264"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_cb4c683189d13c2ea9554d47def0c40b_high_performance_3001111114",
+        "Core Type": "AI_CORE",
+        "Count": "2156",
+        "Total Time(us)": "9568.544",
+        "Min Time(us)": "3.75",
+        "Avg Time(us)": "4.438",
+        "Max Time(us)": "5.547",
+        "Ratio(%)": "0.257"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPut",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "6390.833",
+        "Min Time(us)": "731.12",
+        "Avg Time(us)": "1278.167",
+        "Max Time(us)": "1764.427",
+        "Ratio(%)": "0.171"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Index",
+        "Core Type": "AI_CORE",
+        "Count": "173",
+        "Total Time(us)": "5198.597",
+        "Min Time(us)": "3.724",
+        "Avg Time(us)": "30.05",
+        "Max Time(us)": "409.036",
+        "Ratio(%)": "0.139"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ClipByValueV2",
+        "Core Type": "AI_CORE",
+        "Count": "90",
+        "Total Time(us)": "3003.202",
+        "Min Time(us)": "7.188",
+        "Avg Time(us)": "33.369",
+        "Max Time(us)": "58.802",
+        "Ratio(%)": "0.081"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorDiv",
+        "Core Type": "AI_CPU",
+        "Count": "35",
+        "Total Time(us)": "2495.365",
+        "Min Time(us)": "39.818",
+        "Avg Time(us)": "71.296",
+        "Max Time(us)": "158.308",
+        "Ratio(%)": "0.067"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "StridedSlice",
+        "Core Type": "AI_CORE",
+        "Count": "336",
+        "Total Time(us)": "1883.933",
+        "Min Time(us)": "2.969",
+        "Avg Time(us)": "5.607",
+        "Max Time(us)": "15.469",
+        "Ratio(%)": "0.051"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CPU",
+        "Count": "10",
+        "Total Time(us)": "1834.218",
+        "Min Time(us)": "89.896",
+        "Avg Time(us)": "183.422",
+        "Max Time(us)": "247.526",
+        "Ratio(%)": "0.049"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "NonZero",
+        "Core Type": "AI_CPU",
+        "Count": "15",
+        "Total Time(us)": "1526.224",
+        "Min Time(us)": "39.036",
+        "Avg Time(us)": "101.748",
+        "Max Time(us)": "189.948",
+        "Ratio(%)": "0.041"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ConcatD",
+        "Core Type": "AI_CORE",
+        "Count": "172",
+        "Total Time(us)": "1469.139",
+        "Min Time(us)": "3.828",
+        "Avg Time(us)": "8.542",
+        "Max Time(us)": "130.495",
+        "Ratio(%)": "0.039"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Sub",
+        "Core Type": "AI_CORE",
+        "Count": "204",
+        "Total Time(us)": "467.763",
+        "Min Time(us)": "1.276",
+        "Avg Time(us)": "2.293",
+        "Max Time(us)": "5.261",
+        "Ratio(%)": "0.013"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "GatherV2",
+        "Core Type": "AI_CORE",
+        "Count": "84",
+        "Total Time(us)": "420.573",
+        "Min Time(us)": "2.213",
+        "Avg Time(us)": "5.007",
+        "Max Time(us)": "49.401",
+        "Ratio(%)": "0.011"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PadV3",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "393.099",
+        "Min Time(us)": "63.385",
+        "Avg Time(us)": "78.62",
+        "Max Time(us)": "94.974",
+        "Ratio(%)": "0.011"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Fill",
+        "Core Type": "AI_CORE",
+        "Count": "193",
+        "Total Time(us)": "370.183",
+        "Min Time(us)": "1.042",
+        "Avg Time(us)": "1.918",
+        "Max Time(us)": "26.042",
+        "Ratio(%)": "0.01"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_cb4c683189d13c2ea9554d47def0c40b_high_performance_3000001114",
+        "Core Type": "AI_CORE",
+        "Count": "56",
+        "Total Time(us)": "334.113",
+        "Min Time(us)": "3.906",
+        "Avg Time(us)": "5.966",
+        "Max Time(us)": "7.787",
+        "Ratio(%)": "0.009"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_1f7d09915723c246d8ed94ed83374eb7_high_performance_2000001104",
+        "Core Type": "AI_CORE",
+        "Count": "56",
+        "Total Time(us)": "313.022",
+        "Min Time(us)": "4.792",
+        "Avg Time(us)": "5.59",
+        "Max Time(us)": "6.354",
+        "Ratio(%)": "0.008"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "277.709",
+        "Min Time(us)": "45.078",
+        "Avg Time(us)": "55.542",
+        "Max Time(us)": "67.213",
+        "Ratio(%)": "0.007"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Max",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "275.156",
+        "Min Time(us)": "48.698",
+        "Avg Time(us)": "55.031",
+        "Max Time(us)": "63.281",
+        "Ratio(%)": "0.007"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "MemSet",
+        "Core Type": "AI_CORE",
+        "Count": "20",
+        "Total Time(us)": "218.567",
+        "Min Time(us)": "2.917",
+        "Avg Time(us)": "10.928",
+        "Max Time(us)": "19.271",
+        "Ratio(%)": "0.006"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Less",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "60.338",
+        "Min Time(us)": "11.614",
+        "Avg Time(us)": "12.068",
+        "Max Time(us)": "12.734",
+        "Ratio(%)": "0.002"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Range",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "32.891",
+        "Min Time(us)": "5.651",
+        "Avg Time(us)": "6.578",
+        "Max Time(us)": "8.386",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "BroadcastTo",
+        "Core Type": "AI_CORE",
+        "Count": "16",
+        "Total Time(us)": "31.953",
+        "Min Time(us)": "1.12",
+        "Avg Time(us)": "1.997",
+        "Max Time(us)": "4.297",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "31.64",
+        "Min Time(us)": "3.412",
+        "Avg Time(us)": "6.328",
+        "Max Time(us)": "8.151",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPutV2",
+        "Core Type": "AI_CORE",
+        "Count": "10",
+        "Total Time(us)": "31.328",
+        "Min Time(us)": "1.901",
+        "Avg Time(us)": "3.133",
+        "Max Time(us)": "4.453",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorMod",
+        "Core Type": "AI_CORE",
+        "Count": "10",
+        "Total Time(us)": "21.302",
+        "Min Time(us)": "1.432",
+        "Avg Time(us)": "2.13",
+        "Max Time(us)": "2.578",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Equal",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "17.604",
+        "Min Time(us)": "3.047",
+        "Avg Time(us)": "3.521",
+        "Max Time(us)": "4.088",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReduceSum",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "16.094",
+        "Min Time(us)": "2.865",
+        "Avg Time(us)": "3.219",
+        "Max Time(us)": "3.776",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RealDiv",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "15.364",
+        "Min Time(us)": "2.135",
+        "Avg Time(us)": "3.073",
+        "Max Time(us)": "3.932",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Ceil",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "10.391",
+        "Min Time(us)": "1.38",
+        "Avg Time(us)": "2.078",
+        "Max Time(us)": "2.969",
+        "Ratio(%)": "0.0"
+      }
+    ]
+  },
+  "shared_lengths": {
+    "host_self": [
+      {
+        "name": "Event::synchronize",
+        "calls": 84,
+        "host_self_ms": 2504.1432999999993
+      },
+      {
+        "name": "aten::copy_",
+        "calls": 4944,
+        "host_self_ms": 423.29301999999996
+      },
+      {
+        "name": "aten::index",
+        "calls": 173,
+        "host_self_ms": 351.6555799999998
+      },
+      {
+        "name": "empty_tensor",
+        "calls": 6632,
+        "host_self_ms": 41.44053000000003
+      },
+      {
+        "name": "aten::as_strided",
+        "calls": 12788,
+        "host_self_ms": 31.737519999999993
+      },
+      {
+        "name": "npu::npu_rms_norm",
+        "calls": 285,
+        "host_self_ms": 25.433019999999996
+      },
+      {
+        "name": "aten::_pin_memory",
+        "calls": 247,
+        "host_self_ms": 21.82090000000001
+      },
+      {
+        "name": "aten::slice",
+        "calls": 8145,
+        "host_self_ms": 21.515779999999975
+      },
+      {
+        "name": "vllm::unified_attention_with_output",
+        "calls": 140,
+        "host_self_ms": 19.018570000000004
+      },
+      {
+        "name": "Event::record",
+        "calls": 84,
+        "host_self_ms": 18.120150000000006
+      },
+      {
+        "name": "aten::native_layer_norm",
+        "calls": 185,
+        "host_self_ms": 17.88257
+      },
+      {
+        "name": "aclnnInplaceCopy",
+        "calls": 2706,
+        "host_self_ms": 17.34471999999999
+      },
+      {
+        "name": "vllm::unquantized_gemm",
+        "calls": 935,
+        "host_self_ms": 15.82095
+      },
+      {
+        "name": "aten::_local_scalar_dense",
+        "calls": 340,
+        "host_self_ms": 15.013630000000006
+      },
+      {
+        "name": "aten::matmul",
+        "calls": 649,
+        "host_self_ms": 12.93538
+      },
+      {
+        "name": "aten::view",
+        "calls": 3118,
+        "host_self_ms": 12.479690000000048
+      },
+      {
+        "name": "aten::empty_strided",
+        "calls": 1307,
+        "host_self_ms": 10.371460000000027
+      },
+      {
+        "name": "acl_memcpy_host_to_device",
+        "calls": 1109,
+        "host_self_ms": 8.557540000000001
+      },
+      {
+        "name": "aten::_index_put_impl_",
+        "calls": 15,
+        "host_self_ms": 8.235310000000002
+      },
+      {
+        "name": "aten::add",
+        "calls": 962,
+        "host_self_ms": 7.722130000000002
+      }
+    ],
+    "api": [
+      {
+        "name": "aclrtSynchronizeEvent",
+        "calls": 84,
+        "host_total_ms": 2381.38688
+      },
+      {
+        "name": "aclrtSynchronizeStream",
+        "calls": 45,
+        "host_total_ms": 638.5878299999999
+      },
+      {
+        "name": "aclnnNonzeroV2",
+        "calls": 15,
+        "host_total_ms": 350.41275
+      },
+      {
+        "name": "launch",
+        "calls": 11131,
+        "host_total_ms": 297.35178
+      },
+      {
+        "name": "aclrtLaunchKernelWithHostArgs",
+        "calls": 9955,
+        "host_total_ms": 213.77984
+      },
+      {
+        "name": "aclnnMatmulWeightNz",
+        "calls": 1019,
+        "host_total_ms": 143.09629999999999
+      },
+      {
+        "name": "aclnnInplaceCopy",
+        "calls": 2706,
+        "host_total_ms": 113.54332000000001
+      },
+      {
+        "name": "aclnnInplaceCopyGetWorkspaceSize",
+        "calls": 1464,
+        "host_total_ms": 48.37746
+      },
+      {
+        "name": "aclnnLayerNorm",
+        "calls": 185,
+        "host_total_ms": 35.11636
+      },
+      {
+        "name": "aclrtMemcpyAsync",
+        "calls": 2184,
+        "host_total_ms": 28.99178
+      },
+      {
+        "name": "aclrtSynchronizeStreamWithTimeout",
+        "calls": 112,
+        "host_total_ms": 25.7057
+      },
+      {
+        "name": "aclrtRecordEvent",
+        "calls": 906,
+        "host_total_ms": 24.65063
+      },
+      {
+        "name": "aclrtQueryEventStatus",
+        "calls": 276,
+        "host_total_ms": 20.286669999999997
+      },
+      {
+        "name": "aclnnRmsNorm",
+        "calls": 285,
+        "host_total_ms": 19.90089
+      },
+      {
+        "name": "aclnnGelu",
+        "calls": 95,
+        "host_total_ms": 16.66048
+      },
+      {
+        "name": "aclnnRmsNormGetWorkspaceSize",
+        "calls": 285,
+        "host_total_ms": 16.547400000000003
+      },
+      {
+        "name": "SelfAttentionOperation::Execute",
+        "calls": 118,
+        "host_total_ms": 16.420150000000003
+      },
+      {
+        "name": "aclnnContiguous",
+        "calls": 280,
+        "host_total_ms": 14.18989
+      },
+      {
+        "name": "PagedAttentionOperation::Execute",
+        "calls": 112,
+        "host_total_ms": 12.79349
+      },
+      {
+        "name": "aclnnMuls",
+        "calls": 375,
+        "host_total_ms": 11.01178
+      }
+    ],
+    "ops": [
+      {
+        "Device_id": "0",
+        "OP Type": "MatMulV2",
+        "Core Type": "AI_CORE",
+        "Count": "9867",
+        "Total Time(us)": "1138620.436",
+        "Min Time(us)": "26.276",
+        "Avg Time(us)": "115.397",
+        "Max Time(us)": "2670.781",
+        "Ratio(%)": "29.694"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "paged_attention_decoder_mask_0",
+        "Core Type": "AI_CORE",
+        "Count": "2212",
+        "Total Time(us)": "924007.353",
+        "Min Time(us)": "79.271",
+        "Avg Time(us)": "417.725",
+        "Max Time(us)": "478.828",
+        "Ratio(%)": "24.097"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PagedAttentionDecoderNzMaskKernel",
+        "Core Type": "AI_CORE",
+        "Count": "112",
+        "Total Time(us)": "306477.068",
+        "Min Time(us)": "1495.755",
+        "Avg Time(us)": "2736.402",
+        "Max Time(us)": "3670.338",
+        "Ratio(%)": "7.993"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "4788",
+        "Total Time(us)": "202555.432",
+        "Min Time(us)": "2.526",
+        "Avg Time(us)": "42.305",
+        "Max Time(us)": "2180.208",
+        "Ratio(%)": "5.282"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData",
+        "Core Type": "AI_CORE",
+        "Count": "987",
+        "Total Time(us)": "164151.45",
+        "Min Time(us)": "2.162",
+        "Avg Time(us)": "166.314",
+        "Max Time(us)": "10626.354",
+        "Ratio(%)": "4.281"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Conv2D",
+        "Core Type": "AI_CORE",
+        "Count": "15",
+        "Total Time(us)": "120712.728",
+        "Min Time(us)": "650.365",
+        "Avg Time(us)": "8047.515",
+        "Max Time(us)": "25687.785",
+        "Ratio(%)": "3.148"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "109",
+        "Total Time(us)": "115751.557",
+        "Min Time(us)": "60.182",
+        "Avg Time(us)": "1061.941",
+        "Max Time(us)": "19278.515",
+        "Ratio(%)": "3.019"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_CORE",
+        "Count": "110",
+        "Total Time(us)": "104851.531",
+        "Min Time(us)": "27.005",
+        "Avg Time(us)": "953.196",
+        "Max Time(us)": "17443.332",
+        "Ratio(%)": "2.734"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "SwiGlu",
+        "Core Type": "AI_CORE",
+        "Count": "2352",
+        "Total Time(us)": "93894.19",
+        "Min Time(us)": "9.193",
+        "Avg Time(us)": "39.921",
+        "Max Time(us)": "805.156",
+        "Ratio(%)": "2.449"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Slice",
+        "Core Type": "AI_CORE",
+        "Count": "8566",
+        "Total Time(us)": "74093.587",
+        "Min Time(us)": "1.224",
+        "Avg Time(us)": "8.65",
+        "Max Time(us)": "200.182",
+        "Ratio(%)": "1.932"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "185",
+        "Total Time(us)": "62330.418",
+        "Min Time(us)": "45.573",
+        "Avg Time(us)": "336.921",
+        "Max Time(us)": "621.302",
+        "Ratio(%)": "1.626"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_CORE",
+        "Count": "185",
+        "Total Time(us)": "62265.255",
+        "Min Time(us)": "46.25",
+        "Avg Time(us)": "336.569",
+        "Max Time(us)": "619.87",
+        "Ratio(%)": "1.624"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "AddRmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "4704",
+        "Total Time(us)": "56168.48",
+        "Min Time(us)": "3.255",
+        "Avg Time(us)": "11.941",
+        "Max Time(us)": "214.531",
+        "Ratio(%)": "1.465"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Add",
+        "Core Type": "AI_CORE",
+        "Count": "590",
+        "Total Time(us)": "44771.115",
+        "Min Time(us)": "2.083",
+        "Avg Time(us)": "75.883",
+        "Max Time(us)": "262.135",
+        "Ratio(%)": "1.168"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNdToNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "466",
+        "Total Time(us)": "40487.703",
+        "Min Time(us)": "4.609",
+        "Avg Time(us)": "86.883",
+        "Max Time(us)": "308.75",
+        "Ratio(%)": "1.056"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ViewCopy",
+        "Core Type": "AI_CPU",
+        "Count": "336",
+        "Total Time(us)": "39541.326",
+        "Min Time(us)": "76.042",
+        "Avg Time(us)": "117.683",
+        "Max Time(us)": "411.562",
+        "Ratio(%)": "1.031"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ApplyRotaryPosEmb",
+        "Core Type": "AI_CORE",
+        "Count": "2352",
+        "Total Time(us)": "34820.181",
+        "Min Time(us)": "3.463",
+        "Avg Time(us)": "14.804",
+        "Max Time(us)": "275.052",
+        "Ratio(%)": "0.908"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReshapeAndCacheNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "140",
+        "Total Time(us)": "33447.498",
+        "Min Time(us)": "31.901",
+        "Avg Time(us)": "238.911",
+        "Max Time(us)": "429.87",
+        "Ratio(%)": "0.872"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "reshape_and_cache_nz_210000000",
+        "Core Type": "AI_CORE",
+        "Count": "2212",
+        "Total Time(us)": "28284.426",
+        "Min Time(us)": "2.213",
+        "Avg Time(us)": "12.787",
+        "Max Time(us)": "17.109",
+        "Ratio(%)": "0.738"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "UnpadFlashAttentionNzEncoderKernel",
+        "Core Type": "AI_CORE",
+        "Count": "118",
+        "Total Time(us)": "27214.06",
+        "Min Time(us)": "44.844",
+        "Avg Time(us)": "230.628",
+        "Max Time(us)": "398.464",
+        "Ratio(%)": "0.71"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TensorMove",
+        "Core Type": "AI_CORE",
+        "Count": "2605",
+        "Total Time(us)": "24544.555",
+        "Min Time(us)": "1.068",
+        "Avg Time(us)": "9.422",
+        "Max Time(us)": "220.026",
+        "Ratio(%)": "0.64"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Mul",
+        "Core Type": "AI_CORE",
+        "Count": "375",
+        "Total Time(us)": "23626.038",
+        "Min Time(us)": "1.641",
+        "Avg Time(us)": "63.003",
+        "Max Time(us)": "317.344",
+        "Ratio(%)": "0.616"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNzToNdKernel",
+        "Core Type": "AI_CORE",
+        "Count": "230",
+        "Total Time(us)": "19189.659",
+        "Min Time(us)": "5.287",
+        "Avg Time(us)": "83.433",
+        "Max Time(us)": "240.443",
+        "Ratio(%)": "0.5"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ArgMaxV2",
+        "Core Type": "AI_CORE",
+        "Count": "84",
+        "Total Time(us)": "16944.321",
+        "Min Time(us)": "21.771",
+        "Avg Time(us)": "201.718",
+        "Max Time(us)": "215.364",
+        "Ratio(%)": "0.442"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_1f7d09915723c246d8ed94ed83374eb7_high_performance_2002221104",
+        "Core Type": "AI_CORE",
+        "Count": "2156",
+        "Total Time(us)": "15498.773",
+        "Min Time(us)": "5.182",
+        "Avg Time(us)": "7.189",
+        "Max Time(us)": "18.62",
+        "Ratio(%)": "0.404"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_cb4c683189d13c2ea9554d47def0c40b_high_performance_3001111114",
+        "Core Type": "AI_CORE",
+        "Count": "2156",
+        "Total Time(us)": "12418.222",
+        "Min Time(us)": "3.698",
+        "Avg Time(us)": "5.76",
+        "Max Time(us)": "13.724",
+        "Ratio(%)": "0.324"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CORE",
+        "Count": "711",
+        "Total Time(us)": "10099.424",
+        "Min Time(us)": "1.016",
+        "Avg Time(us)": "14.205",
+        "Max Time(us)": "106.849",
+        "Ratio(%)": "0.263"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Transpose",
+        "Core Type": "AI_CORE",
+        "Count": "970",
+        "Total Time(us)": "9941.038",
+        "Min Time(us)": "5.338",
+        "Avg Time(us)": "10.248",
+        "Max Time(us)": "786.146",
+        "Ratio(%)": "0.259"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPut",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "6452.656",
+        "Min Time(us)": "637.5",
+        "Avg Time(us)": "1290.531",
+        "Max Time(us)": "1736.771",
+        "Ratio(%)": "0.168"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Index",
+        "Core Type": "AI_CORE",
+        "Count": "173",
+        "Total Time(us)": "5120.963",
+        "Min Time(us)": "3.307",
+        "Avg Time(us)": "29.601",
+        "Max Time(us)": "412.682",
+        "Ratio(%)": "0.134"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ClipByValueV2",
+        "Core Type": "AI_CORE",
+        "Count": "90",
+        "Total Time(us)": "2904.322",
+        "Min Time(us)": "7.162",
+        "Avg Time(us)": "32.27",
+        "Max Time(us)": "56.276",
+        "Ratio(%)": "0.076"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorDiv",
+        "Core Type": "AI_CPU",
+        "Count": "35",
+        "Total Time(us)": "2582.03",
+        "Min Time(us)": "37.943",
+        "Avg Time(us)": "73.772",
+        "Max Time(us)": "184.844",
+        "Ratio(%)": "0.067"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CPU",
+        "Count": "10",
+        "Total Time(us)": "2028.646",
+        "Min Time(us)": "99.115",
+        "Avg Time(us)": "202.865",
+        "Max Time(us)": "263.88",
+        "Ratio(%)": "0.053"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "StridedSlice",
+        "Core Type": "AI_CORE",
+        "Count": "336",
+        "Total Time(us)": "1914.013",
+        "Min Time(us)": "3.333",
+        "Avg Time(us)": "5.696",
+        "Max Time(us)": "15.208",
+        "Ratio(%)": "0.05"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "NonZero",
+        "Core Type": "AI_CPU",
+        "Count": "15",
+        "Total Time(us)": "1673.36",
+        "Min Time(us)": "59.01",
+        "Avg Time(us)": "111.557",
+        "Max Time(us)": "179.714",
+        "Ratio(%)": "0.044"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ConcatD",
+        "Core Type": "AI_CORE",
+        "Count": "172",
+        "Total Time(us)": "1455.495",
+        "Min Time(us)": "3.906",
+        "Avg Time(us)": "8.462",
+        "Max Time(us)": "130.182",
+        "Ratio(%)": "0.038"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "GatherV2",
+        "Core Type": "AI_CORE",
+        "Count": "84",
+        "Total Time(us)": "661.977",
+        "Min Time(us)": "4.792",
+        "Avg Time(us)": "7.881",
+        "Max Time(us)": "47.266",
+        "Ratio(%)": "0.017"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Fill",
+        "Core Type": "AI_CORE",
+        "Count": "193",
+        "Total Time(us)": "571.614",
+        "Min Time(us)": "1.094",
+        "Avg Time(us)": "2.962",
+        "Max Time(us)": "22.917",
+        "Ratio(%)": "0.015"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_cb4c683189d13c2ea9554d47def0c40b_high_performance_3000001114",
+        "Core Type": "AI_CORE",
+        "Count": "56",
+        "Total Time(us)": "368.281",
+        "Min Time(us)": "4.739",
+        "Avg Time(us)": "6.576",
+        "Max Time(us)": "17.761",
+        "Ratio(%)": "0.01"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_1f7d09915723c246d8ed94ed83374eb7_high_performance_2000001104",
+        "Core Type": "AI_CORE",
+        "Count": "56",
+        "Total Time(us)": "342.683",
+        "Min Time(us)": "4.896",
+        "Avg Time(us)": "6.119",
+        "Max Time(us)": "9.688",
+        "Ratio(%)": "0.009"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PadV3",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "342.604",
+        "Min Time(us)": "47.031",
+        "Avg Time(us)": "68.521",
+        "Max Time(us)": "85.521",
+        "Ratio(%)": "0.009"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Sub",
+        "Core Type": "AI_CORE",
+        "Count": "114",
+        "Total Time(us)": "338.697",
+        "Min Time(us)": "1.771",
+        "Avg Time(us)": "2.971",
+        "Max Time(us)": "5.521",
+        "Ratio(%)": "0.009"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Max",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "291.666",
+        "Min Time(us)": "54.714",
+        "Avg Time(us)": "58.333",
+        "Max Time(us)": "66.224",
+        "Ratio(%)": "0.008"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CPU",
+        "Count": "5",
+        "Total Time(us)": "281.927",
+        "Min Time(us)": "45.026",
+        "Avg Time(us)": "56.385",
+        "Max Time(us)": "60.391",
+        "Ratio(%)": "0.007"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "MemSet",
+        "Core Type": "AI_CORE",
+        "Count": "20",
+        "Total Time(us)": "185.573",
+        "Min Time(us)": "3.021",
+        "Avg Time(us)": "9.279",
+        "Max Time(us)": "17.864",
+        "Ratio(%)": "0.005"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Less",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "65.0",
+        "Min Time(us)": "11.875",
+        "Avg Time(us)": "13.0",
+        "Max Time(us)": "14.167",
+        "Ratio(%)": "0.002"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPutV2",
+        "Core Type": "AI_CORE",
+        "Count": "10",
+        "Total Time(us)": "41.068",
+        "Min Time(us)": "3.073",
+        "Avg Time(us)": "4.107",
+        "Max Time(us)": "5.391",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "40.599",
+        "Min Time(us)": "4.401",
+        "Avg Time(us)": "8.119",
+        "Max Time(us)": "10.026",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "BroadcastTo",
+        "Core Type": "AI_CORE",
+        "Count": "16",
+        "Total Time(us)": "40.208",
+        "Min Time(us)": "1.094",
+        "Avg Time(us)": "2.513",
+        "Max Time(us)": "6.146",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Range",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "28.776",
+        "Min Time(us)": "4.948",
+        "Avg Time(us)": "5.755",
+        "Max Time(us)": "6.198",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorMod",
+        "Core Type": "AI_CORE",
+        "Count": "10",
+        "Total Time(us)": "25.286",
+        "Min Time(us)": "1.484",
+        "Avg Time(us)": "2.529",
+        "Max Time(us)": "3.333",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Equal",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "17.422",
+        "Min Time(us)": "3.333",
+        "Avg Time(us)": "3.484",
+        "Max Time(us)": "3.698",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RealDiv",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "14.739",
+        "Min Time(us)": "2.109",
+        "Avg Time(us)": "2.948",
+        "Max Time(us)": "4.141",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReduceSum",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "14.687",
+        "Min Time(us)": "2.396",
+        "Avg Time(us)": "2.937",
+        "Max Time(us)": "3.125",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Ceil",
+        "Core Type": "AI_CORE",
+        "Count": "5",
+        "Total Time(us)": "8.463",
+        "Min Time(us)": "1.328",
+        "Avg Time(us)": "1.693",
+        "Max Time(us)": "2.188",
+        "Ratio(%)": "0.0"
+      }
+    ]
+  },
+  "definitions": {
+    "host_self": "Contains device waits; not equivalent to device idle time.",
+    "op_time": "Summed operator durations; overlapping streams must not be added as wall time.",
+    "trace": "Raw traces remain on w200 under tmp-workspace/ascend310p/profile-06b-graph-{w32-t4096,cpu-lengths-w32-t4096}."
+  },
+  "final": {
+    "host_self": [
+      {
+        "name": "aten::_local_scalar_dense",
+        "calls": 632,
+        "host_self_ms": 1745.0218200000006
+      },
+      {
+        "name": "aten::copy_",
+        "calls": 6109,
+        "host_self_ms": 1102.524379999998
+      },
+      {
+        "name": "aten::index",
+        "calls": 132,
+        "host_self_ms": 910.4620400000008
+      },
+      {
+        "name": "empty_tensor",
+        "calls": 7429,
+        "host_self_ms": 53.397480000000016
+      },
+      {
+        "name": "aten::as_strided",
+        "calls": 17565,
+        "host_self_ms": 39.49236000000009
+      },
+      {
+        "name": "Event::record",
+        "calls": 184,
+        "host_self_ms": 33.60413000000001
+      },
+      {
+        "name": "npu::npu_rms_norm",
+        "calls": 342,
+        "host_self_ms": 32.34611
+      },
+      {
+        "name": "vllm::unified_attention_with_output",
+        "calls": 168,
+        "host_self_ms": 22.668740000000007
+      },
+      {
+        "name": "aclnnInplaceCopy",
+        "calls": 4175,
+        "host_self_ms": 22.04650000000002
+      },
+      {
+        "name": "Event::synchronize",
+        "calls": 123,
+        "host_self_ms": 21.94942000000001
+      },
+      {
+        "name": "aten::native_layer_norm",
+        "calls": 222,
+        "host_self_ms": 21.828770000000013
+      },
+      {
+        "name": "aten::_pin_memory",
+        "calls": 177,
+        "host_self_ms": 21.686490000000006
+      },
+      {
+        "name": "aten::slice",
+        "calls": 8993,
+        "host_self_ms": 21.270429999999916
+      },
+      {
+        "name": "aten::cat",
+        "calls": 273,
+        "host_self_ms": 20.92466000000001
+      },
+      {
+        "name": "vllm::unquantized_gemm",
+        "calls": 1122,
+        "host_self_ms": 19.457100000000032
+      },
+      {
+        "name": "aten::matmul",
+        "calls": 739,
+        "host_self_ms": 17.02585
+      },
+      {
+        "name": "aten::view",
+        "calls": 3901,
+        "host_self_ms": 15.906950000000041
+      },
+      {
+        "name": "aten::empty_strided",
+        "calls": 1274,
+        "host_self_ms": 13.797290000000002
+      },
+      {
+        "name": "aten::add",
+        "calls": 1921,
+        "host_self_ms": 13.454619999999977
+      },
+      {
+        "name": "aten::mm",
+        "calls": 450,
+        "host_self_ms": 8.742389999999999
+      }
+    ],
+    "ops": [
+      {
+        "Device_id": "0",
+        "OP Type": "MatMulV2",
+        "Core Type": "AI_CORE",
+        "Count": "7343",
+        "Total Time(us)": "1932977.809",
+        "Min Time(us)": "22.969",
+        "Avg Time(us)": "263.241",
+        "Max Time(us)": "7105.547",
+        "Ratio(%)": "25.077"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "paged_attention_decoder_mask_0",
+        "Core Type": "AI_CORE",
+        "Count": "1540",
+        "Total Time(us)": "1801078.737",
+        "Min Time(us)": "236.823",
+        "Avg Time(us)": "1169.532",
+        "Max Time(us)": "1346.875",
+        "Ratio(%)": "23.366"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PagedAttentionDecoderNzMaskKernel",
+        "Core Type": "AI_CORE",
+        "Count": "140",
+        "Total Time(us)": "634976.321",
+        "Min Time(us)": "1009.297",
+        "Avg Time(us)": "4535.545",
+        "Max Time(us)": "8692.578",
+        "Ratio(%)": "8.238"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData",
+        "Core Type": "AI_CORE",
+        "Count": "1063",
+        "Total Time(us)": "489780.261",
+        "Min Time(us)": "3.75",
+        "Avg Time(us)": "460.753",
+        "Max Time(us)": "17760.181",
+        "Ratio(%)": "6.354"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Conv2D",
+        "Core Type": "AI_CORE",
+        "Count": "27",
+        "Total Time(us)": "315950.608",
+        "Min Time(us)": "421.198",
+        "Avg Time(us)": "11701.874",
+        "Max Time(us)": "42093.513",
+        "Ratio(%)": "4.099"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "140",
+        "Total Time(us)": "307925.454",
+        "Min Time(us)": "40.755",
+        "Avg Time(us)": "2199.468",
+        "Max Time(us)": "32120.155",
+        "Ratio(%)": "3.995"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "3477",
+        "Total Time(us)": "279556.369",
+        "Min Time(us)": "3.515",
+        "Avg Time(us)": "80.402",
+        "Max Time(us)": "2065.833",
+        "Ratio(%)": "3.627"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Gelu",
+        "Core Type": "AI_CORE",
+        "Count": "141",
+        "Total Time(us)": "278881.55",
+        "Min Time(us)": "20.834",
+        "Avg Time(us)": "1977.883",
+        "Max Time(us)": "29066.379",
+        "Ratio(%)": "3.618"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "SwiGlu",
+        "Core Type": "AI_CORE",
+        "Count": "1708",
+        "Total Time(us)": "238140.584",
+        "Min Time(us)": "9.688",
+        "Avg Time(us)": "139.427",
+        "Max Time(us)": "3004.427",
+        "Ratio(%)": "3.089"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Slice",
+        "Core Type": "AI_CORE",
+        "Count": "8219",
+        "Total Time(us)": "168606.888",
+        "Min Time(us)": "1.276",
+        "Avg Time(us)": "20.514",
+        "Max Time(us)": "732.265",
+        "Ratio(%)": "2.187"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Add",
+        "Core Type": "AI_CORE",
+        "Count": "708",
+        "Total Time(us)": "136081.898",
+        "Min Time(us)": "2.188",
+        "Avg Time(us)": "192.206",
+        "Max Time(us)": "1140.026",
+        "Ratio(%)": "1.765"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "AddRmsNorm",
+        "Core Type": "AI_CORE",
+        "Count": "3416",
+        "Total Time(us)": "125491.919",
+        "Min Time(us)": "3.906",
+        "Avg Time(us)": "36.737",
+        "Max Time(us)": "783.567",
+        "Ratio(%)": "1.628"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNdToNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "548",
+        "Total Time(us)": "101952.335",
+        "Min Time(us)": "4.167",
+        "Avg Time(us)": "186.044",
+        "Max Time(us)": "922.005",
+        "Ratio(%)": "1.323"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReshapeAndCacheNzKernel",
+        "Core Type": "AI_CORE",
+        "Count": "168",
+        "Total Time(us)": "94139.032",
+        "Min Time(us)": "23.073",
+        "Avg Time(us)": "560.351",
+        "Max Time(us)": "1493.724",
+        "Ratio(%)": "1.221"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "reshape_and_cache_nz_210000000",
+        "Core Type": "AI_CORE",
+        "Count": "1540",
+        "Total Time(us)": "90087.65",
+        "Min Time(us)": "8.646",
+        "Avg Time(us)": "58.498",
+        "Max Time(us)": "70.547",
+        "Ratio(%)": "1.169"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ApplyRotaryPosEmb",
+        "Core Type": "AI_CORE",
+        "Count": "1708",
+        "Total Time(us)": "81841.817",
+        "Min Time(us)": "5.833",
+        "Avg Time(us)": "47.917",
+        "Max Time(us)": "1125.885",
+        "Ratio(%)": "1.062"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Mul",
+        "Core Type": "AI_CORE",
+        "Count": "450",
+        "Total Time(us)": "79866.663",
+        "Min Time(us)": "1.875",
+        "Avg Time(us)": "177.481",
+        "Max Time(us)": "1203.229",
+        "Ratio(%)": "1.036"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_VECTOR_CORE",
+        "Count": "222",
+        "Total Time(us)": "79377.366",
+        "Min Time(us)": "17.812",
+        "Avg Time(us)": "357.556",
+        "Max Time(us)": "1259.349",
+        "Ratio(%)": "1.03"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "LayerNormV3",
+        "Core Type": "AI_CORE",
+        "Count": "222",
+        "Total Time(us)": "78972.884",
+        "Min Time(us)": "17.474",
+        "Avg Time(us)": "355.734",
+        "Max Time(us)": "1264.14",
+        "Ratio(%)": "1.025"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "UnpadFlashAttentionNzEncoderKernel",
+        "Core Type": "AI_CORE",
+        "Count": "136",
+        "Total Time(us)": "63740.802",
+        "Min Time(us)": "38.541",
+        "Avg Time(us)": "468.682",
+        "Max Time(us)": "1469.974",
+        "Ratio(%)": "0.827"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransdataNzToNdKernel",
+        "Core Type": "AI_CORE",
+        "Count": "276",
+        "Total Time(us)": "57195.593",
+        "Min Time(us)": "4.557",
+        "Avg Time(us)": "207.23",
+        "Max Time(us)": "749.557",
+        "Ratio(%)": "0.742"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TensorMove",
+        "Core Type": "AI_CORE",
+        "Count": "1892",
+        "Total Time(us)": "56689.028",
+        "Min Time(us)": "1.094",
+        "Avg Time(us)": "29.962",
+        "Max Time(us)": "766.51",
+        "Ratio(%)": "0.735"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ViewCopy",
+        "Core Type": "AI_CPU",
+        "Count": "244",
+        "Total Time(us)": "42900.391",
+        "Min Time(us)": "103.698",
+        "Avg Time(us)": "175.821",
+        "Max Time(us)": "863.229",
+        "Ratio(%)": "0.557"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CORE",
+        "Count": "694",
+        "Total Time(us)": "36769.666",
+        "Min Time(us)": "1.016",
+        "Avg Time(us)": "52.982",
+        "Max Time(us)": "638.828",
+        "Ratio(%)": "0.477"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ArgMaxV2",
+        "Core Type": "AI_CORE",
+        "Count": "61",
+        "Total Time(us)": "32050.261",
+        "Min Time(us)": "22.682",
+        "Avg Time(us)": "525.414",
+        "Max Time(us)": "572.344",
+        "Ratio(%)": "0.416"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Transpose",
+        "Core Type": "AI_CORE",
+        "Count": "2575",
+        "Total Time(us)": "26093.8",
+        "Min Time(us)": "5.312",
+        "Avg Time(us)": "10.134",
+        "Max Time(us)": "2791.718",
+        "Ratio(%)": "0.339"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_1f7d09915723c246d8ed94ed83374eb7_high_performance_2002221104",
+        "Core Type": "AI_CORE",
+        "Count": "1540",
+        "Total Time(us)": "14938.018",
+        "Min Time(us)": "5.13",
+        "Avg Time(us)": "9.7",
+        "Max Time(us)": "12.787",
+        "Ratio(%)": "0.194"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPut",
+        "Core Type": "AI_CPU",
+        "Count": "6",
+        "Total Time(us)": "12581.562",
+        "Min Time(us)": "672.865",
+        "Avg Time(us)": "2096.927",
+        "Max Time(us)": "4671.432",
+        "Ratio(%)": "0.163"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ClipByValueV2",
+        "Core Type": "AI_CORE",
+        "Count": "108",
+        "Total Time(us)": "11432.344",
+        "Min Time(us)": "6.38",
+        "Avg Time(us)": "105.855",
+        "Max Time(us)": "305.052",
+        "Ratio(%)": "0.148"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Index",
+        "Core Type": "AI_CORE",
+        "Count": "132",
+        "Total Time(us)": "8339.194",
+        "Min Time(us)": "3.542",
+        "Avg Time(us)": "63.176",
+        "Max Time(us)": "1505.755",
+        "Ratio(%)": "0.108"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "TransData_cb4c683189d13c2ea9554d47def0c40b_high_performance_3001111114",
+        "Core Type": "AI_CORE",
+        "Count": "1540",
+        "Total Time(us)": "7629.399",
+        "Min Time(us)": "3.724",
+        "Avg Time(us)": "4.954",
+        "Max Time(us)": "7.708",
+        "Ratio(%)": "0.099"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ConcatD",
+        "Core Type": "AI_CORE",
+        "Count": "131",
+        "Total Time(us)": "6063.672",
+        "Min Time(us)": "3.047",
+        "Avg Time(us)": "46.288",
+        "Max Time(us)": "2547.916",
+        "Ratio(%)": "0.079"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorDiv",
+        "Core Type": "AI_CPU",
+        "Count": "42",
+        "Total Time(us)": "3190.677",
+        "Min Time(us)": "41.745",
+        "Avg Time(us)": "75.968",
+        "Max Time(us)": "200.078",
+        "Ratio(%)": "0.041"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "NonZero",
+        "Core Type": "AI_CPU",
+        "Count": "18",
+        "Total Time(us)": "2720.182",
+        "Min Time(us)": "53.281",
+        "Avg Time(us)": "151.121",
+        "Max Time(us)": "382.916",
+        "Ratio(%)": "0.035"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ScatterUpdate",
+        "Core Type": "AI_CORE",
+        "Count": "56",
+        "Total Time(us)": "2303.281",
+        "Min Time(us)": "4.635",
+        "Avg Time(us)": "41.13",
+        "Max Time(us)": "47.734",
+        "Ratio(%)": "0.03"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cast",
+        "Core Type": "AI_CPU",
+        "Count": "12",
+        "Total Time(us)": "2139.662",
+        "Min Time(us)": "114.427",
+        "Avg Time(us)": "178.305",
+        "Max Time(us)": "311.927",
+        "Ratio(%)": "0.028"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "StridedSlice",
+        "Core Type": "AI_CORE",
+        "Count": "244",
+        "Total Time(us)": "1733.151",
+        "Min Time(us)": "4.193",
+        "Avg Time(us)": "7.103",
+        "Max Time(us)": "70.599",
+        "Ratio(%)": "0.022"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "GatherV2",
+        "Core Type": "AI_CORE",
+        "Count": "61",
+        "Total Time(us)": "759.688",
+        "Min Time(us)": "4.427",
+        "Avg Time(us)": "12.454",
+        "Max Time(us)": "157.839",
+        "Ratio(%)": "0.01"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "PadV3",
+        "Core Type": "AI_CPU",
+        "Count": "6",
+        "Total Time(us)": "490.807",
+        "Min Time(us)": "52.135",
+        "Avg Time(us)": "81.801",
+        "Max Time(us)": "150.469",
+        "Ratio(%)": "0.006"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Fill",
+        "Core Type": "AI_CORE",
+        "Count": "154",
+        "Total Time(us)": "462.239",
+        "Min Time(us)": "1.094",
+        "Avg Time(us)": "3.002",
+        "Max Time(us)": "99.453",
+        "Ratio(%)": "0.006"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ScatterElements",
+        "Core Type": "AI_CPU",
+        "Count": "4",
+        "Total Time(us)": "387.656",
+        "Min Time(us)": "83.88",
+        "Avg Time(us)": "96.914",
+        "Max Time(us)": "118.047",
+        "Ratio(%)": "0.005"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CPU",
+        "Count": "6",
+        "Total Time(us)": "366.042",
+        "Min Time(us)": "45.781",
+        "Avg Time(us)": "61.007",
+        "Max Time(us)": "67.708",
+        "Ratio(%)": "0.005"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Max",
+        "Core Type": "AI_CPU",
+        "Count": "6",
+        "Total Time(us)": "362.058",
+        "Min Time(us)": "53.828",
+        "Avg Time(us)": "60.343",
+        "Max Time(us)": "70.287",
+        "Ratio(%)": "0.005"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Sub",
+        "Core Type": "AI_CORE",
+        "Count": "97",
+        "Total Time(us)": "348.333",
+        "Min Time(us)": "1.51",
+        "Avg Time(us)": "3.591",
+        "Max Time(us)": "11.484",
+        "Ratio(%)": "0.005"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "MemSet",
+        "Core Type": "AI_CORE",
+        "Count": "33",
+        "Total Time(us)": "303.983",
+        "Min Time(us)": "3.047",
+        "Avg Time(us)": "9.212",
+        "Max Time(us)": "17.761",
+        "Ratio(%)": "0.004"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Range",
+        "Core Type": "AI_CORE",
+        "Count": "62",
+        "Total Time(us)": "191.172",
+        "Min Time(us)": "2.24",
+        "Avg Time(us)": "3.083",
+        "Max Time(us)": "3.568",
+        "Ratio(%)": "0.002"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "IndexPutV2",
+        "Core Type": "AI_CORE",
+        "Count": "12",
+        "Total Time(us)": "85.677",
+        "Min Time(us)": "1.901",
+        "Avg Time(us)": "7.14",
+        "Max Time(us)": "15.208",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Less",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "80.573",
+        "Min Time(us)": "11.667",
+        "Avg Time(us)": "13.429",
+        "Max Time(us)": "15.573",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Cumsum",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "66.38",
+        "Min Time(us)": "7.292",
+        "Avg Time(us)": "11.063",
+        "Max Time(us)": "13.386",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Equal",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "46.094",
+        "Min Time(us)": "5.339",
+        "Avg Time(us)": "7.682",
+        "Max Time(us)": "9.791",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "FloorMod",
+        "Core Type": "AI_CORE",
+        "Count": "12",
+        "Total Time(us)": "38.698",
+        "Min Time(us)": "1.693",
+        "Avg Time(us)": "3.225",
+        "Max Time(us)": "4.922",
+        "Ratio(%)": "0.001"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "BroadcastTo",
+        "Core Type": "AI_CORE",
+        "Count": "19",
+        "Total Time(us)": "33.464",
+        "Min Time(us)": "1.12",
+        "Avg Time(us)": "1.761",
+        "Max Time(us)": "3.047",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "ReduceSum",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "26.77",
+        "Min Time(us)": "3.255",
+        "Avg Time(us)": "4.462",
+        "Max Time(us)": "6.276",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "RealDiv",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "17.24",
+        "Min Time(us)": "1.667",
+        "Avg Time(us)": "2.873",
+        "Max Time(us)": "3.724",
+        "Ratio(%)": "0.0"
+      },
+      {
+        "Device_id": "0",
+        "OP Type": "Ceil",
+        "Core Type": "AI_CORE",
+        "Count": "6",
+        "Total Time(us)": "11.459",
+        "Min Time(us)": "1.302",
+        "Avg Time(us)": "1.91",
+        "Max Time(us)": "3.099",
+        "Ratio(%)": "0.0"
+      }
+    ],
+    "note": "128 x 20 s, FP16 graph, async, ctx896; instrumented diagnostic data, excluded from performance acceptance"
+  }
+}

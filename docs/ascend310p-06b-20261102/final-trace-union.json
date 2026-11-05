@@ -1,0 +1,37 @@
+{
+  "kernel_window_ms": 7951.654,
+  "compute_busy_union_ms": 7351.77475,
+  "compute_busy_fraction": 0.9245591860511033,
+  "top_scalar_waits": [
+    {
+      "host_ms": 937.46525,
+      "overlapping_compute_ms": 932.15825,
+      "compute_overlap_fraction": 0.9943389901652354
+    },
+    {
+      "host_ms": 462.81,
+      "overlapping_compute_ms": 457.91025,
+      "compute_overlap_fraction": 0.9894130420690996
+    },
+    {
+      "host_ms": 239.06625,
+      "overlapping_compute_ms": 235.74875,
+      "compute_overlap_fraction": 0.9861230934939582
+    },
+    {
+      "host_ms": 85.27225,
+      "overlapping_compute_ms": 81.74675,
+      "compute_overlap_fraction": 0.958655951965616
+    },
+    {
+      "host_ms": 7.51975,
+      "overlapping_compute_ms": 1.57075,
+      "compute_overlap_fraction": 0.2088832740450148
+    },
+    {
+      "host_ms": 4.556,
+      "overlapping_compute_ms": 0.911,
+      "compute_overlap_fraction": 0.19995610184372256
+    }
+  ]
+}

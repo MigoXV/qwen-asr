@@ -89,6 +89,85 @@ poetry install
 
 ## 使用 vLLM Ascend 后端
 
+### Atlas 300I Duo / 310P
+
+单 NPU 的 Qwen3-ASR-0.6B 使用 FP16、上游 310P 融合算子、完整解码图和
+异步调度。宿主机需要 Ascend 驱动、设备节点与 ARM64 Docker；模型外置只读挂载。
+源码构建、热点分析、正确性与吞吐数据见 [310P 实测报告](docs/ascend310p-06b-20261102.md)。
+
+```bash
+docker build --network host -f docker/ascend310p.dockerfile \
+  --build-arg VCS_REF="$(git rev-parse HEAD)" -t qwen-asr:ascend310p-source .
+
+# 前台运行；另开终端查看日志或发送识别请求。
+MODEL_DIR=/home/wcw/repositories/model-bin/Qwen/Qwen3-ASR-0.6B \
+  NPU=0 PORT=50011 bash scripts/serve_ascend310p.sh
+```
+
+设置 `DETACH=1` 后台运行，使用 `docker logs -f qwen-asr-310p-0` 查看日志。
+多卡主机可指定任意已存在的 `/dev/davinciN` 编号和独立 `PORT`；本次性能验证使用 NPU 0。
+本机 25.2.2 驱动下，切换同一 NPU 的实例前须停止旧容器；开发容器即使无推理进程，
+也曾阻止新容器获取设备。最终服务验收前已停止 `qwen-asr-310p-dev`。
+
+容器内通过 `poetry run python -m qwen_asr.commands.app vllm-ascend --ascend-soc 310p`
+启动。`QWEN_ASR_ASCEND_SOC=310p` 与该选项等价。针对不超过 20 秒音频，310P 默认 FP16、896 上下文、
+128 个活跃序列、256 个 RPC 容量、65536 batched tokens 和异步调度；内存预算
+比例为 0.98。KV Cache 按模型结构、上下文和槽位数计算；
+0.6B 的这组参数预留 12.25 GiB KV。Worker 先执行上游完整 profiling，再校验
+固定 KV 预算。内存比例是启动预算，不是运行时硬上限。
+
+默认 `FULL_DECODE_ONLY`，按 2 的整数幂捕获 `[1,2,4,8,16,32,64,128]`；启动日志记录捕获数量
+与显存，实际请求出现 `Replaying aclgraph`。图捕获失败会导致启动失败。
+`fuse_norm_quant`、`enable_npu_graph_ex` 关闭，Triton 不安装；310P 会拒绝
+910B 专用的 Triton/FIA/编码图参数。编码器只在一次 forward 内共享窗口长度的
+CPU 副本，继续调用上游融合注意力。未指定 `--ascend-soc` 时保留原有 910B 默认值。
+`--enforce-eager` 可用于故障定位和正确性参考，其性能不作为本次验收结果。
+
+镜像复用 migo-dl Python 3.10.18 / Poetry 底座，自行安装 CANN 9.1.0 Toolkit、
+310P 算子包、NNAL，以及固定的 Torch 2.10；vLLM 0.23.0 和 vLLM Ascend
+0.23.0.post1 从源码构建。安装脚本保存在仓库，Catlass 依赖固定提交，
+不下载官方整包镜像。版本约束及源码 SHA256 位于 `deploy/ascend310p-*`。
+Poetry 使用容器内 Python 3.10 的 `.venv`；不按普通环境的锁文件重装该推理栈。
+
+远端无法直接访问 GitHub 时，可在能访问的机器下载以下两份源码包，放入
+`deploy/ascend310p-source-cache/` 后再构建。安装器优先读取缓存并校验 SHA256，
+下载有连接、总时长和低速超时；CANN 从昇腾官方 OBS 下载。
+
+```bash
+curl -fL https://codeload.github.com/vllm-project/vllm/tar.gz/refs/tags/v0.23.0 \
+  -o deploy/ascend310p-source-cache/vllm-v0.23.0.tar.gz
+curl -fL https://codeload.github.com/vllm-project/vllm-ascend/tar.gz/refs/tags/v0.23.0.post1 \
+  -o deploy/ascend310p-source-cache/vllm-ascend-v0.23.0.post1.tar.gz
+```
+
+只修改应用代码时，可复用已经源码构建成功的运行时，更新应用层：
+
+```bash
+docker tag qwen-asr:ascend310p-source qwen-asr:ascend310p-runtime
+git archive HEAD | docker build -f docker/ascend310p-app.dockerfile \
+  --build-arg VCS_REF="$(git rev-parse HEAD)" -t qwen-asr:ascend310p-source -
+```
+
+应用层构建只读取已提交文件，避免将运行时生成的 `kernel_meta` 或模型纳入构建上下文。
+
+单 NPU 正式压测使用实际模型名称和图模式标签：
+
+```bash
+poetry run python scripts/benchmark_ascend310p.py \
+  --audio /path/to/mono-pcm16.wav --output /path/to/new-results \
+  --model-name Qwen3-ASR-0.6B --server 192.168.0.200:50011 \
+  --resource-host w200 --workers 128 --execution-mode FULL_DECODE_ONLY
+```
+
+默认测试 5/10/20 秒、客户端并发 1/4/16/32/64/128、每档三轮、每轮至少 60 秒且
+至少 32 次请求；`--mixed` 在同一轮轮换音频长度，用于持续负载。
+音频不足目标长度时循环，超出时裁切，原始及变体校验值写入元数据。
+吞吐倍速是成功音频总秒数除以共同墙钟时间；请求 RTF 是请求完成延迟除以音频时长。
+原始转写、错误、分位延迟、逐实例统计和整卡 `npu-smi` 采样均保留。
+测试时独占目标 NPU，容量/取消验证、profiler、编译任务和正式压测串行执行。
+
+### 910B 已验证环境
+
 当前默认环境为 Python 3.10.22、Torch / torch-npu 2.9.1、源码 vLLM 0.18.0、
 源码 vLLM Ascend 0.18.0（本地Torch 2.9.1构建补丁）、Triton-Ascend 3.2.2、CANN 9.1.1。
 新CANN与Poetry环境安装于数据盘 `/home/qwen-upgrade-20261015/`，原CANN 8.3.RC1与Torch 2.8环境保留。
