@@ -29,15 +29,12 @@ import torch.nn.functional as F
 from vllm.config import MultiModalConfig
 from vllm.model_executor.layers.activation import _ACTIVATION_REGISTRY
 from vllm.model_executor.model_loader.weight_utils import default_weight_loader
-try:
-    from vllm.v1.attention.backends.registry import AttentionBackendEnum
-except ModuleNotFoundError:
-    from vllm.attention.backends.registry import AttentionBackendEnum
+from .compat import AttentionBackendEnum
 from vllm.model_executor.models.vision import (
     get_vit_attn_backend,
 )
-from ..transformers.configuration_qwen3_asr import Qwen3ASRAudioEncoderConfig
-from qwen_asr.models.common.position_embedding import SinusoidsPositionEmbedding
+from ..qwen3_asr.config_audio import Qwen3ASRAudioEncoderConfig
+from qwen_asr.models.qwen3_asr.position_embedding import SinusoidsPositionEmbedding
 from .audio_layers import (
     Qwen3ASRAudioEncoderLayer,
 )

@@ -11,18 +11,21 @@ app = typer.Typer(add_completion=False)
 @app.command()
 def main(
     model: Path = typer.Option(..., envvar="QWEN_ASR_MODEL"),
+    backend: str = typer.Option(..., envvar="QWEN_ASR_BACKEND"),
     audio: Path = typer.Option(Path("data-bin/rita.wav")),
 ):
     from benchmark_asr import variants
     import numpy as np
-    from qwen_asr.engines.vllm.plugin import register_qwen_asr
+    from qwen_asr.backends.vllm_plugin import register_qwen_asr
 
+    import os
+    os.environ["QWEN_ASR_BACKEND"] = backend
     register_qwen_asr()
     from vllm.config import ModelConfig
     from vllm.multimodal import MULTIMODAL_REGISTRY
     from vllm.multimodal.processing import ProcessorInputs
     from vllm.multimodal.processing.context import TimingContext
-    from qwen_asr.models.transformers.processing_qwen3_asr import Qwen3ASRProcessor
+    from qwen_asr.models.qwen3_asr.processor import Qwen3ASRProcessor
 
     path = str(model.resolve())
     config = ModelConfig(model=path, dtype="bfloat16", max_model_len=1024)

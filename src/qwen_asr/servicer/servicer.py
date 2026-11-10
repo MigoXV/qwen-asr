@@ -10,6 +10,7 @@ import grpc
 from google.protobuf.duration_pb2 import Duration
 from qwen_asr.inferencers.pipeline import ASRPipeline
 from qwen_asr.engines.errors import EngineCapacityExceeded, EngineUnavailable
+from qwen_asr.inferencers.errors import ASROutputLimitExceeded
 from qwen_asr.protos.asr.ux_speech_pb2 import (
     SpeechRecognitionAlternative,
     StreamingRecognizeResponse,
@@ -36,6 +37,7 @@ class ASRServicer(UxSpeechServicer):
         inferencer: ASRPipeline,
         default_context: str = "",
         max_concurrent_requests: int = 32,
+        request_timeout: float = 180,
     ) -> None:
         super().__init__()
         self.default_context = default_context
@@ -44,6 +46,9 @@ class ASRServicer(UxSpeechServicer):
             raise ValueError("max_concurrent_requests must be positive")
         self.max_concurrent_requests = max_concurrent_requests
         self.active_requests = 0
+        if request_timeout <= 0:
+            raise ValueError("request_timeout must be positive")
+        self.request_timeout = request_timeout
 
     def close(self) -> None:
         return None
@@ -58,12 +63,47 @@ class ASRServicer(UxSpeechServicer):
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, "Concurrent RPC limit exceeded")
             return
         self.active_requests += 1
+        loop = asyncio.get_running_loop()
+        task = asyncio.current_task()
+        expired = False
+        expiration = None
+        timer = None
+
+        async def abort_expired():
+            try:
+                # 即使 RPC task 正在等待网络写入，也先固定公开的超时状态。
+                await context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "ASR request deadline exceeded")
+            finally:
+                task.cancel()
+
+        def expire():
+            nonlocal expired, expiration
+            expired = True
+            expiration = asyncio.create_task(abort_expired())
+            expiration.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+
         try:
+            timeout = self.request_timeout
+            remaining = getattr(context, "time_remaining", lambda: None)()
+            if remaining is not None:
+                timeout = min(timeout, max(0, remaining))
+            if timeout <= 0:
+                await context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "ASR request deadline exceeded")
+                return
+            # 每个 RPC 一个单调时钟定时器，不为每个 token 创建 Task。
+            timer = loop.call_at(loop.time() + timeout, expire)
             stream = self._recognize(request_iterator, context)
             async with aclosing(stream):
                 async for response in stream:
                     yield response
+        except asyncio.CancelledError:
+            if not expired:
+                raise
+            logger.warning("RPC deadline exceeded")
+            await asyncio.shield(expiration)
         finally:
+            if timer is not None:
+                timer.cancel()
             self.active_requests -= 1
 
     async def _recognize(
@@ -110,8 +150,10 @@ class ASRServicer(UxSpeechServicer):
                         word=delta,
                     )
         except asyncio.CancelledError:
-            logger.info("StreamingRecognize cancelled by client.")
-            return
+            logger.info("StreamingRecognize interrupted.")
+            raise
+        except ASROutputLimitExceeded as exc:
+            await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, str(exc))
         except EngineCapacityExceeded as exc:
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, str(exc))
         except EngineUnavailable as exc:
@@ -124,7 +166,7 @@ class ASRServicer(UxSpeechServicer):
             logger.error("Inference failed: %s", exc, exc_info=True)
             await context.abort(
                 grpc.StatusCode.INTERNAL,
-                f"Inference failed: {exc}",
+                "Inference failed",
             )
             return
 

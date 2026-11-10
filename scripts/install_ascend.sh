@@ -1,32 +1,62 @@
 #!/usr/bin/env bash
-# 在当前 Poetry 环境构建不带 CUDA 的 vLLM；不会修改 CANN 或驱动。
-set -euo pipefail
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$PROJECT_ROOT"
-if [[ "${QWEN_ASR_RUNTIME:-cann911}" == cann911 ]]; then
-    exec bash "$PROJECT_ROOT/../qwen-llm/scripts/install_ascend_291.sh" "$PROJECT_ROOT"
+# 在独立 Poetry 环境重建候选栈；须已安装数据盘 CANN 9.1.1 + 910B ops + NNAL。
+set -eo pipefail
+QWEN_PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$QWEN_PROJECT_ROOT/scripts/env_ascend_291.sh"
+QWEN_TARGET_PROJECT="$QWEN_PROJECT_ROOT"
+cd "$QWEN_TARGET_PROJECT"
+poetry env use python3.10
+poetry install
+QWEN_CONSTRAINTS="$QWEN_PROJECT_ROOT/deploy/ascend_910b/constraints.txt"
+mkdir -p "$QWEN_RUNTIME_ROOT/src" "$QWEN_RUNTIME_ROOT/wheels"
+for QWEN_SOURCE_NAME in vllm vllm-ascend; do
+    if [[ "$QWEN_SOURCE_NAME" == vllm ]]; then
+        QWEN_SOURCE_DIR="$QWEN_RUNTIME_ROOT/src/vllm018"
+        QWEN_SOURCE_SHA=bcf2be96120005e9aea171927f85055a6a5c0cf6
+    else
+        QWEN_SOURCE_DIR="$QWEN_RUNTIME_ROOT/src/ascend018"
+        QWEN_SOURCE_SHA=e18643f8a4d5bd9990727654318ad069ea0b56e2
+    fi
+    if [[ ! -d "$QWEN_SOURCE_DIR/.git" ]]; then
+        git clone --depth 1 --branch v0.18.0 "https://github.com/vllm-project/$QWEN_SOURCE_NAME.git" "$QWEN_SOURCE_DIR"
+    fi
+    [[ "$(git -C "$QWEN_SOURCE_DIR" rev-parse HEAD)" == "$QWEN_SOURCE_SHA" ]]
+    QWEN_PATCH="$QWEN_PROJECT_ROOT/deploy/ascend_910b/patches/$QWEN_SOURCE_NAME.patch"
+    if ! git -C "$QWEN_SOURCE_DIR" apply --reverse --check "$QWEN_PATCH" 2>/dev/null; then
+        git -C "$QWEN_SOURCE_DIR" apply --check "$QWEN_PATCH"
+        git -C "$QWEN_SOURCE_DIR" apply "$QWEN_PATCH"
+    fi
+done
+# 上游 PR #14618：language_model_only 的预热与实际请求必须使用相同输入路径。
+QWEN_MM_PATCH="$QWEN_PROJECT_ROOT/deploy/ascend_910b/patches/language-model-only.patch"
+if ! git -C "$QWEN_RUNTIME_ROOT/src/ascend018" apply --reverse --check "$QWEN_MM_PATCH" 2>/dev/null; then
+    git -C "$QWEN_RUNTIME_ROOT/src/ascend018" apply --check "$QWEN_MM_PATCH"
+    git -C "$QWEN_RUNTIME_ROOT/src/ascend018" apply "$QWEN_MM_PATCH"
 fi
-if [[ "${QWEN_ASR_RUNTIME}" != legacy ]]; then
-    echo 'QWEN_ASR_RUNTIME must be cann911 or legacy' >&2
-    exit 2
+# 先安装基础 Triton，最后覆盖 Ascend 实现，避免共用 triton 目录被覆盖。
+env -u PYTHONPATH poetry run python -m pip install --index-url https://download.pytorch.org/whl/cpu \
+    torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1
+env -u PYTHONPATH poetry run python -m pip install --index-url https://pypi.org/simple \
+    --extra-index-url https://mirrors.huaweicloud.com/ascend/repos/pypi \
+    -c "$QWEN_CONSTRAINTS" torch-npu==2.9.1 triton-ascend==3.2.2 \
+    setuptools==79.0.1 setuptools-scm cmake ninja wheel pybind11
+env -u PYTHONPATH poetry run python -m pip install --index-url https://mirrors.huaweicloud.com/ascend/repos/pypi \
+    --force-reinstall --no-deps triton-ascend==3.2.2
+SETUPTOOLS_SCM_PRETEND_VERSION=0.18.0 VLLM_TARGET_DEVICE=empty \
+    poetry run python -m pip install --index-url https://pypi.org/simple \
+    -c "$QWEN_CONSTRAINTS" --no-build-isolation -e "$QWEN_RUNTIME_ROOT/src/vllm018"
+git -C "$QWEN_RUNTIME_ROOT/src/ascend018" submodule update --init --recursive
+# CANN 的后处理会修改构建产物，不能复用已完成的 build 目录重新链接。
+if [[ -d "$QWEN_RUNTIME_ROOT/src/ascend018/build" ]]; then
+    mv "$QWEN_RUNTIME_ROOT/src/ascend018/build" "$QWEN_RUNTIME_ROOT/build-backup-$(date +%s)"
 fi
-unset VIRTUAL_ENV
-export POETRY_CACHE_DIR=/root/.cache/pypoetry
-export POETRY_VIRTUALENVS_PATH=/root/.cache/pypoetry/virtualenvs
-poetry install --with ascend-legacy
-poetry run python -m pip install -c deploy/ascend-constraints.txt 'setuptools>=77,<81' setuptools-scm ninja
-VLLM_SOURCE_DIR="$PROJECT_ROOT/tmp_workspace/vendor/vllm"
-if [[ ! -d "$VLLM_SOURCE_DIR/.git" ]]; then
-    mkdir -p "$(dirname "$VLLM_SOURCE_DIR")"
-    git clone --depth 1 --branch v0.13.0 https://github.com/vllm-project/vllm.git "$VLLM_SOURCE_DIR"
-fi
-VLLM_REVISION="$(git -C "$VLLM_SOURCE_DIR" rev-parse HEAD)"
-if [[ "$VLLM_REVISION" != 72506c98349d6bcd32b4e33eec7b5513453c1502 ]]; then
-    echo 'vLLM 源码 revision 不匹配，拒绝覆盖现有目录。' >&2
-    exit 1
-fi
-VLLM_TARGET_DEVICE=empty poetry run python -m pip install -c deploy/ascend-constraints.txt --no-build-isolation -e "$VLLM_SOURCE_DIR" \
-    'torch==2.8.0' 'torch-npu==2.8.0' 'torchvision==0.23.0' \
-    'typer>=0.24,<0.25' 'opencv-python-headless==4.11.0.86' \
-    'openai>=2,<3' 'mcp>=1,<2' 'mistral-common[image]==1.8.6' 'gguf==0.17.1' \
-    fastapi-cloud-cli absl-py ml-dtypes tornado
+MAX_JOBS="${MAX_JOBS:-8}" SETUPTOOLS_SCM_PRETEND_VERSION=0.18.0+torch291.cann911 \
+    poetry run python -m pip wheel --index-url https://pypi.org/simple --no-deps --no-build-isolation \
+    -c "$QWEN_CONSTRAINTS" "$QWEN_RUNTIME_ROOT/src/ascend018" --wheel-dir "$QWEN_RUNTIME_ROOT/wheels"
+env -u PYTHONPATH poetry run python -m pip install -c "$QWEN_CONSTRAINTS" \
+    --index-url https://pypi.org/simple --extra-index-url https://mirrors.huaweicloud.com/ascend/repos/pypi \
+    "$QWEN_RUNTIME_ROOT/wheels/vllm_ascend-0.18.0+torch291.cann911-cp310-cp310-linux_aarch64.whl"
+# 同版本源码补丁重建后必须覆盖旧 wheel；不重装依赖，保留源码 vLLM。
+env -u PYTHONPATH poetry run python -m pip install --force-reinstall --no-deps \
+    "$QWEN_RUNTIME_ROOT/wheels/vllm_ascend-0.18.0+torch291.cann911-cp310-cp310-linux_aarch64.whl"
+env -u PYTHONPATH poetry run python -m pip check

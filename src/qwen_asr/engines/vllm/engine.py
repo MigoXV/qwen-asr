@@ -19,7 +19,7 @@ import asyncio
 import inspect
 import logging
 from collections.abc import AsyncIterator
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from uuid import uuid4
 
 from vllm import SamplingParams
@@ -27,7 +27,9 @@ from vllm.engine.arg_utils import AsyncEngineArgs
 from vllm.engine.async_llm_engine import AsyncLLMEngine
 from vllm.sampling_params import RequestOutputKind
 
-from qwen_asr.engines.vllm.utils import filter_async_engine_kwargs
+from qwen_asr.configs import EngineConfig
+from qwen_asr.engines.base import GenerationChunk
+from qwen_asr.engines.errors import EngineUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -38,54 +40,47 @@ class VLLMEngine:
     def __init__(
         self,
         model: Any,
-        processor: Any,
         sampling_params: Any,
     ):
         self.model = model
-        self.processor = processor
         self.sampling_params = sampling_params
+        self._closed = False
+        self._close_task = None
+        self._requests: set[str] = set()
 
     @classmethod
-    def load(
-        cls,
-        model: str,
-        max_new_tokens: Optional[int] = 4096,
-        ascend_soc: str | None = None,
-        **kwargs,
-    ) -> "VLLMEngine":
-        from qwen_asr.engines.vllm.plugin import uses_upstream_asr
+    def load(cls, config: EngineConfig) -> "VLLMEngine":
+        # 不猜测、不丢弃参数；不同版本真正不支持的参数在创建模型前报错。
+        params = inspect.signature(AsyncEngineArgs).parameters
+        unsupported = set(config.arguments) - set(params)
+        if unsupported:
+            raise ValueError(f"Unsupported AsyncEngineArgs: {sorted(unsupported)}")
+        args = AsyncEngineArgs(model=config.model, **config.arguments)
+        sampling = SamplingParams(temperature=0.0, max_tokens=config.max_new_tokens)
+        return cls(AsyncLLMEngine.from_engine_args(args), sampling)
 
-        upstream = uses_upstream_asr()
-        if ascend_soc is not None and upstream != (ascend_soc == "310p"):
-            raise ValueError(f"Requested Ascend SoC {ascend_soc} does not match the device")
-        if upstream:
-            from vllm.transformers_utils.processors.qwen3_asr import Qwen3ASRProcessor
-        else:
-            from qwen_asr.models.transformers.processing_qwen3_asr import Qwen3ASRProcessor
-
-        # 只透传 AsyncEngineArgs 支持的 vLLM 参数。
-        engine_kwargs = filter_async_engine_kwargs(AsyncEngineArgs, kwargs)
-        if upstream and set(kwargs) != set(engine_kwargs):
-            raise ValueError("The 310P runtime does not support all requested engine options")
-        llm = AsyncLLMEngine.from_engine_args(
-            AsyncEngineArgs(model=model, **engine_kwargs)
-        )
-        # processor 负责构造 Qwen3-ASR 的多模态输入。
-        processor = Qwen3ASRProcessor.from_pretrained(model, fix_mistral_regex=True)
-        sampling_params = SamplingParams(
-            **({"temperature": 0.0, "max_tokens": max_new_tokens})
-        )
-        return cls(
-            model=llm,
-            processor=processor,
-            sampling_params=sampling_params,
-        )
+    async def wait_failure(self) -> None:
+        while not self._closed:
+            if self.errored:
+                raise EngineUnavailable("vLLM engine failed")
+            await asyncio.sleep(.1)
 
     async def aclose(self) -> None:
-        shutdown = getattr(self.model, "shutdown", None)
-        if shutdown is None:
-            shutdown = getattr(self.model, "shutdown_background_loop", None)
-        if shutdown is not None:
+        if self._close_task is None:
+            self._closed = True
+            self._close_task = asyncio.create_task(self._shutdown())
+        await asyncio.shield(self._close_task)
+
+    async def _shutdown(self) -> None:
+        try:
+            await asyncio.gather(*(self._abort_request(r) for r in tuple(self._requests)),
+                                 return_exceptions=True)
+        finally:
+            shutdown = getattr(self.model, "shutdown", None)
+            if shutdown is None:
+                shutdown = getattr(self.model, "shutdown_background_loop", None)
+            if shutdown is None:
+                raise RuntimeError("vLLM engine has no supported shutdown API")
             result = shutdown()
             if inspect.isawaitable(result):
                 await result
@@ -98,17 +93,16 @@ class VLLMEngine:
         # 兼容不同 vLLM 版本的 abort 调用签名。
         abort = getattr(self.model, "abort", None)
         if abort is None:
-            return
-        try:
-            result = abort(request_id)
-        except TypeError:
-            result = abort(request_id=request_id)
+            raise RuntimeError("vLLM engine has no abort API")
+        result = abort(request_id)
         if inspect.isawaitable(result):
             await result
 
     async def generate_stream(
         self, inp: Dict[str, Any]
-    ) -> AsyncIterator[str]:
+    ) -> AsyncIterator[GenerationChunk]:
+        if self._closed or self.errored:
+            raise EngineUnavailable("vLLM engine is unavailable")
         # 每个请求使用独立 ID，方便取消时精确 abort。
         request_id = uuid4().hex
         sampling_params = (
@@ -118,6 +112,7 @@ class VLLMEngine:
         )
         sampling_params.output_kind = RequestOutputKind.DELTA
         finished = False
+        self._requests.add(request_id)
         try:
             # DELTA 模式保证每次只返回新增文本，避免在长请求中保留累计副本。
             async for out in self.model.generate(
@@ -128,20 +123,27 @@ class VLLMEngine:
                 if not out.outputs:
                     continue
 
-                delta_text = out.outputs[0].text or ""
-                if delta_text:
-                    yield delta_text
+                completion = out.outputs[0]
+                delta_text = completion.text or ""
+                token_ids = tuple(completion.token_ids)
+                if delta_text or token_ids:
+                    yield GenerationChunk(delta_text, token_ids)
             finished = True
         except asyncio.CancelledError:
             logger.warning(
                 "Streaming inference interrupted, aborting request %s", request_id
             )
             raise
-        except Exception:
+        except Exception as exc:
+            if self.errored:
+                raise EngineUnavailable("vLLM engine failed") from exc
             logger.warning(
                 "Streaming inference failed, aborting request %s", request_id
             )
             raise
         finally:
-            if not finished:
-                await self._abort_request(request_id)
+            try:
+                if not finished:
+                    await self._abort_request(request_id)
+            finally:
+                self._requests.discard(request_id)

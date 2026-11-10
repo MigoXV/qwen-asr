@@ -32,7 +32,8 @@ def main(
     from vllm import LLM, SamplingParams
     from vllm.transformers_utils.processors.qwen3_asr import Qwen3ASRProcessor
 
-    from qwen_asr.engines.vllm.ascend.config import build_engine_config
+    from qwen_asr.backends.ascend_310p.config import configure
+    from qwen_asr.configs import EngineOptions
 
     output = output.resolve()
     if output.exists() and any(output.iterdir()):
@@ -50,12 +51,11 @@ def main(
         {"role": "system", "content": ""},
         {"role": "user", "content": [{"type": "audio", "audio": ""}]},
     ], add_generation_prompt=True, tokenize=False)
-    config = build_engine_config(model=str(model), max_new_tokens=512, workers=workers,
-        memory_utilization=memory_utilization, kv_cache_memory_mib=kv_cache_memory_mib, max_model_len=max_model_len,
-        max_num_batched_tokens=batched_tokens, enforce_eager=False,
-        graph_mode="FULL_DECODE_ONLY", async_scheduling=async_scheduling, ascend_soc="310p")
-    config.pop("ascend_soc")
-    config.pop("max_new_tokens")
+    resolved = configure(EngineOptions(model=str(model), max_new_tokens=512, max_num_seqs=workers,
+        memory_utilization=memory_utilization, kv_cache_memory_mib=kv_cache_memory_mib,
+        max_model_len=max_model_len, max_num_batched_tokens=batched_tokens,
+        async_scheduling=async_scheduling))
+    config = dict(model=resolved.model, **resolved.arguments)
     config["profiler_config"] = {"profiler": "torch", "torch_profiler_dir": str(output / "traces"),
                                  "torch_profiler_record_shapes": True,
                                  "torch_profiler_with_stack": True}

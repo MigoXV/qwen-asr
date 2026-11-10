@@ -1,13 +1,10 @@
-"""gRPC 服务启动、故障监督与优雅关闭。"""
+"""gRPC 传输资源，不管理引擎或进程信号。"""
 
-from __future__ import annotations
-
-import asyncio
 import logging
-import signal
 
 import grpc
 
+from qwen_asr.configs import ServingConfig
 from qwen_asr.inferencers.pipeline import ASRPipeline
 from qwen_asr.protos.asr.ux_speech_pb2_grpc import add_UxSpeechServicer_to_server
 from qwen_asr.servicer.servicer import ASRServicer
@@ -15,46 +12,28 @@ from qwen_asr.servicer.servicer import ASRServicer
 logger = logging.getLogger(__name__)
 
 
-async def run_server(
-    inferencer: ASRPipeline,
-    *,
-    context: str,
-    server_port: int,
-    max_concurrent_rpcs: int = 32,
-) -> None:
-    """启动 gRPC 服务并管理其生命周期。"""
-    server = grpc.aio.server(
-        options=[("grpc.so_reuseport", 0), ("grpc.max_receive_message_length", 4 * 1024 * 1024)],
-    )
-    servicer = ASRServicer(inferencer=inferencer, default_context=context,
-                           max_concurrent_requests=max_concurrent_rpcs)
-    add_UxSpeechServicer_to_server(servicer, server)
-    if not server.add_insecure_port(f"[::]:{server_port}"):
-        raise RuntimeError(f"Cannot bind port {server_port}")
-    await server.start()
-    logger.info("gRPC server listening on port %d", server_port)
+class GRPCServer:
+    def __init__(self, pipeline: ASRPipeline, config: ServingConfig):
+        self.config = config
+        self._closed = False
+        self.server = grpc.aio.server(options=[
+            ("grpc.so_reuseport", 0), ("grpc.max_receive_message_length", 4 * 1024 * 1024),
+            ("grpc.max_send_message_length", 4 * 1024 * 1024)])
+        self.servicer = ASRServicer(pipeline, default_context=config.context,
+                                   max_concurrent_requests=config.max_inflight,
+                                   request_timeout=config.request_timeout)
+        add_UxSpeechServicer_to_server(self.servicer, self.server)
 
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, stop.set)
-    tasks = [asyncio.create_task(server.wait_for_termination()), asyncio.create_task(stop.wait())]
-    backend = inferencer.inferencer
-    if hasattr(backend, "wait_failure"):
-        tasks.append(asyncio.create_task(backend.wait_failure()))
-    try:
-        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            task.result()
-    finally:
-        try:
-            # Cancelling wait_for_termination before stop also cancels gRPC's
-            # internal shutdown future. Drain the server before its waiter.
-            await server.stop(grace=5)
-        finally:
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-            servicer.close()
-            if hasattr(backend, "aclose"):
-                await backend.aclose()
+    async def start(self) -> None:
+        if not self.server.add_insecure_port(f"[::]:{self.config.port}"):
+            raise RuntimeError(f"Cannot bind port {self.config.port}")
+        await self.server.start()
+        logger.info("gRPC server listening on port %d", self.config.port)
+
+    async def wait_closed(self) -> None:
+        await self.server.wait_for_termination()
+
+    async def aclose(self) -> None:
+        if not self._closed:
+            await self.server.stop(grace=self.config.shutdown_grace)
+            self._closed = True

@@ -24,40 +24,20 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2))
 
 
-def engine_config(model, slots, fused):
-    from qwen_asr.core.vllm_ascend_backend.config import kv_cache_bytes
-    config = dict(model=str(model.resolve()), max_new_tokens=256, dtype='bfloat16',
-        max_model_len=1024, max_num_batched_tokens=4096 if slots==4 else 1024, max_num_seqs=slots,
-        block_size=128, gpu_memory_utilization=.11,
-        kv_cache_memory_bytes=kv_cache_bytes(str(model), slots, 1024),
-        enable_prefix_caching=False, mm_processor_cache_gb=0, async_scheduling=True,
-        limit_mm_per_prompt={'audio':1}, enforce_eager=False,
-        worker_cls=('ascend_diagnostic_worker.DiagnosticNPUWorker' if fused else
-                    'qwen_asr.core.vllm_ascend_backend.worker.SharedNPUWorker'),
-        compilation_config={'mode':3,'cudagraph_mode':'FULL_DECODE_ONLY',
-                            'cudagraph_capture_sizes':list(range(1,slots+1))})
-    return config
-
-
 @app.command()
 def serve(model:Path=typer.Option(...), slots:int=typer.Option(...),
           output:Path=typer.Option(...), fused:bool=typer.Option(False)):
-    from qwen_asr.inferencers.vllm.pool import VLLMEngineClient
-    from qwen_asr.inferencers.grpc_inferencer import GrpcInferencer
-    from qwen_asr.commands.app import run_server
-    if fused:
-        os.environ['ASR_DIAG_LINEAR_ROPE']='1'
-    config=engine_config(model,slots,fused)
+    from qwen_asr.application import serve as serve_application, resolve_configuration
+    from qwen_asr.backends.ascend_910b.config import DecodeOptions
+    from qwen_asr.configs import BackendName, EngineOptions, ServingConfig
+    options = EngineOptions(str(model.resolve()), max_num_seqs=slots, memory_utilization=.11,
+                            max_num_batched_tokens=4096 if slots == 4 else 1024)
+    serving = ServingConfig(port=50011, max_inflight=32)
+    decode = DecodeOptions(fused_rope=fused)
+    _, config, _ = resolve_configuration(BackendName.ASCEND_910B, options, serving, decode)
     output.mkdir(parents=True,exist_ok=True)
-    write_json(output/'config.json',config)
-    async def main():
-        pool=VLLMEngineClient(max_inflight=32,engine_config=config)
-        try:
-            await pool.start(timeout=1200)
-            await run_server(GrpcInferencer(pool),context='',server_port=50011,max_concurrent_rpcs=32)
-        finally:
-            await pool.aclose()
-    asyncio.run(main())
+    write_json(output/'config.json', dict(model=config.model, **config.arguments))
+    asyncio.run(serve_application(BackendName.ASCEND_910B, options, serving, decode))
 
 
 def stop_group(process):

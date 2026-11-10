@@ -15,8 +15,8 @@ def main(output: Path = typer.Option(...), block: int = typer.Option(128), group
     import torch_npu
     from experimental_paged_attention import paged_attention, make_workspace
     if production:
-        from qwen_asr.engines.vllm.ascend.paged_decode import make_workspace as production_workspace
-        from qwen_asr.engines.vllm.ascend.paged_decode import paged_attention as production_attention
+        from qwen_asr.backends.ascend_910b.decode.paged import make_workspace as production_workspace
+        from qwen_asr.backends.ascend_910b.decode.paged import paged_attention as production_attention
         if block != 64:raise typer.BadParameter('Production kernel requires --block 64')
         def make_workspace(batch,heads,dim,max_length,device,*_args):
             return production_workspace(batch,heads,dim,max_length,device)

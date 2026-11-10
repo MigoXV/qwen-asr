@@ -19,7 +19,7 @@ mkdir -p "$PACKAGE_DIR" "$SOURCE_ROOT"
 download() {
     local url="$1" output="$2"
     local expected
-    expected="$(awk -v name="$(basename "$output")" '$2 == name {print $1}' "$PROJECT_ROOT/deploy/ascend310p-sources.sha256")"
+    expected="$(awk -v name="$(basename "$output")" '$2 == name {print $1}' "$PROJECT_ROOT/deploy/ascend_310p/sources.sha256")"
     [[ -n "$expected" ]] || { echo "缺少源码校验值: $output" >&2; return 1; }
     if [[ -s "$output" ]] && echo "$expected  $output" | sha256sum --check --status; then
         return
@@ -57,7 +57,7 @@ if [[ "$PHASE" == all || "$PHASE" == python ]]; then
     export TORCH_DEVICE_BACKEND_AUTOLOAD=0
     cd "$PROJECT_ROOT"
     [[ -x .venv/bin/python ]] || python3.10 -m venv .venv
-    poetry run python -m pip install -c deploy/ascend310p-constraints.txt \
+    poetry run python -m pip install -c deploy/ascend_310p/constraints.txt \
         'setuptools>=77,<81' setuptools-scm setuptools-rust wheel ninja 'cmake==3.31.6' pybind11 \
         'torch==2.10.0' 'torch-npu==2.10.0.post4' 'torchvision==0.25.0' 'torchaudio==2.10.0'
     for specification in vllm:v0.23.0 vllm-ascend:v0.23.0.post1; do
@@ -69,7 +69,7 @@ if [[ "$PHASE" == all || "$PHASE" == python ]]; then
         tar -xzf "$archive" -C "$SOURCE_ROOT/$repository" --strip-components=1
     done
     VLLM_TARGET_DEVICE=empty VLLM_VERSION_OVERRIDE=0.23.0 \
-        poetry run python -m pip install --no-build-isolation -c deploy/ascend310p-constraints.txt \
+        poetry run python -m pip install --no-build-isolation -c deploy/ascend_310p/constraints.txt \
         -e "$SOURCE_ROOT/vllm[audio]"
     catlass="$SOURCE_ROOT/vllm-ascend/csrc/third_party/catlass"
     if [[ ! -d "$catlass/.git" ]]; then
@@ -81,11 +81,11 @@ if [[ "$PHASE" == all || "$PHASE" == python ]]; then
         'protobuf==6.33.5' 'grpcio==1.78.0'
     # 310P 不支持 Triton；不为随后卸载而下载对应 wheel。
     sed '/^triton-ascend[=<>]/d' "$SOURCE_ROOT/vllm-ascend/requirements.txt" > "$PACKAGE_DIR/ascend310p-requirements.txt"
-    poetry run python -m pip install --no-build-isolation -c deploy/ascend310p-constraints.txt -r "$PACKAGE_DIR/ascend310p-requirements.txt"
+    poetry run python -m pip install --no-build-isolation -c deploy/ascend_310p/constraints.txt -r "$PACKAGE_DIR/ascend310p-requirements.txt"
     SETUPTOOLS_SCM_PRETEND_VERSION=0.23.0.post1 COMPILE_CUSTOM_KERNELS=1 \
         poetry run python -m pip install --no-build-isolation --no-deps -e "$SOURCE_ROOT/vllm-ascend"
     poetry run python -m pip uninstall -y triton triton-ascend
-    poetry run python -m pip install -c deploy/ascend310p-constraints.txt \
+    poetry run python -m pip install -c deploy/ascend_310p/constraints.txt \
         'grpcio==1.78.0' 'protobuf==6.33.5' 'typer==0.24.0' 'msgpack==1.1.2' \
         'sox==1.5.0' 'librosa==0.11.0' absl-py
 fi
