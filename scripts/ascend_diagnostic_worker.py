@@ -17,7 +17,7 @@ from pathlib import Path
 import torch
 import torch_npu
 
-from qwen_asr.engines.vllm.ascend.worker import SharedNPUWorker
+from qwen_asr.backends.ascend_910b.worker import SharedNPUWorker
 
 
 class DiagnosticNPUWorker(SharedNPUWorker):

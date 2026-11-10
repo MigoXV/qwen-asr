@@ -18,7 +18,7 @@ def main(
     server: str = typer.Option("127.0.0.1:50011"),
     audio: Path = typer.Option(Path("data-bin/rita.wav")),
     timeout: float = typer.Option(1500, min=1),
-    requests: int = typer.Option(4, min=1, max=32, envvar="QWEN_ASR_WORKERS"),
+    requests: int = typer.Option(4, min=1, max=32, envvar="QWEN_ASR_MAX_NUM_SEQS"),
 ):
     async def check():
         sr, inputs = variants(audio, [])

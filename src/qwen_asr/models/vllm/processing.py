@@ -41,15 +41,12 @@ from vllm.multimodal.processing import (
     PromptReplacement,
     PromptUpdate,
 )
-from ..transformers.configuration_qwen3_asr import Qwen3ASRConfig
-from ..transformers.processing_qwen3_asr import (
+from ..qwen3_asr.config_model import Qwen3ASRConfig
+from ..qwen3_asr.processor import (
     Qwen3ASRProcessor,
 )
-try:
-    from vllm.multimodal.profiling import BaseDummyInputsBuilder
-except:
-    from vllm.multimodal.processing import BaseDummyInputsBuilder
-from qwen_asr.models.common.audio_lengths import (
+from .compat import BaseDummyInputsBuilder
+from qwen_asr.models.qwen3_asr.audio_lengths import (
     get_audio_output_lengths as _get_feat_extract_output_lengths,
 )
 

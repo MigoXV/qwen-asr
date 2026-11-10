@@ -90,12 +90,19 @@ class DiagnosticCUDAWorker(Worker):
             model=self.model_runner.model
             base=model.runnable if hasattr(model,'runnable') else model
             rope=base.language_model.model.layers[0].self_attn.rotary_emb
+            encoder_graph=getattr(base.audio_tower,'encoder_graph',None)
             return {'pid':os.getpid(),'numerics':self.numerics,
+                'small_linear_layers':sum(type(getattr(layer,'quant_method',None)).__name__=='CUDASmallLinearMethod'
+                    for layer in base.language_model.modules()),
+                'encoder_graph_stats':dict(encoder_graph.stats) if encoder_graph is not None else None,
+                'encoder_graph_profiles':len(encoder_graph.entries) if encoder_graph is not None else 0,
                 'rope_class':type(rope).__name__,'rope_dispatch':rope._forward_method.__qualname__,
                 'cpu_affinity':sorted(os.sched_getaffinity(0)),
                 'graph_mode':str(config.compilation_config.cudagraph_mode),
                 'capture_sizes':config.compilation_config.cudagraph_capture_sizes,
-                'allocated_mib':torch.cuda.memory_allocated()/2**20,'reserved_mib':torch.cuda.memory_reserved()/2**20}
+                'allocated_mib':torch.cuda.memory_allocated()/2**20,'reserved_mib':torch.cuda.memory_reserved()/2**20,
+                'peak_allocated_mib':torch.cuda.max_memory_allocated()/2**20,
+                'peak_reserved_mib':torch.cuda.max_memory_reserved()/2**20}
         if action=='start':
             self.diag_rows=[];self.diag_events=events;self.diag_python=python
             self.diag_profile=cProfile.Profile();self.diag_enabled=True

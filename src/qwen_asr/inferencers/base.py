@@ -1,19 +1,24 @@
-from __future__ import annotations
-
 from collections.abc import AsyncIterator
-from typing import Optional, Protocol
+from dataclasses import dataclass
+from typing import Any, Protocol
 
 import numpy as np
 
 
-class ASRInferencer(Protocol):
-    """支持流式 ASR 转写的推理器接口。"""
+@dataclass(frozen=True)
+class PreparedASRInput:
+    """请求私有元数据与纯引擎输入分开，Pipeline 仅透传。"""
 
-    def transcribe_stream(
-        self,
-        audio: np.ndarray,
-        sample_rate: int,
-        context: str = "",
-        language: Optional[str] = None,
-    ) -> AsyncIterator[str]:
-        ...
+    engine_inputs: dict[str, Any]
+    num_samples: int
+    sample_rate: int
+    force_language: str | None
+
+
+class ASRInferencer(Protocol):
+    """CPU 输入准备与异步生成的明确边界；Pipeline 不解释准备结果。"""
+
+    def prepare(self, audio: np.ndarray, sample_rate: int, context: str = "",
+                language: str | None = None) -> PreparedASRInput: ...
+
+    def transcribe_stream(self, inputs: PreparedASRInput) -> AsyncIterator[str]: ...

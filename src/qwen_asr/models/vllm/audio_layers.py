@@ -28,17 +28,13 @@ import torch.nn as nn
 from vllm.config import MultiModalConfig
 from vllm.distributed import get_tensor_model_parallel_world_size
 from vllm.model_executor.layers.activation import _ACTIVATION_REGISTRY
-try:
-    from vllm.model_executor.layers.attention.mm_encoder_attention import MMEncoderAttention
-except ModuleNotFoundError:
-    # vLLM 0.13 keeps attention modules under vllm.attention.
-    from vllm.attention.layers.mm_encoder_attention import MMEncoderAttention
+from .compat import MMEncoderAttention
 from vllm.model_executor.layers.linear import (
     ColumnParallelLinear,
     QKVParallelLinear,
     RowParallelLinear,
 )
-from ..transformers.configuration_qwen3_asr import Qwen3ASRAudioEncoderConfig
+from ..qwen3_asr.config_audio import Qwen3ASRAudioEncoderConfig
 
 
 class Qwen3ASRAudioAttention(nn.Module):

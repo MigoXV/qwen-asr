@@ -24,6 +24,18 @@ _ASR_TEXT_TAG = "<asr_text>"
 _LANG_PREFIX = "language "
 
 
+def parse_asr_language(meta: str) -> str:
+    """解析正文标签前的原始语言信息，不执行重复清理。"""
+    if "language none" in meta.lower():
+        return ""
+    for line in meta.splitlines():
+        line = line.strip()
+        if line.lower().startswith(_LANG_PREFIX):
+            value = line[len(_LANG_PREFIX):].strip()
+            return normalize_language_name(value) if value else ""
+    return ""
+
+
 @lru_cache(maxsize=32)
 def _repetition_matchers(threshold):
     chars = re.compile(r"(.)\1{" + str(threshold) + r",}", re.DOTALL)
@@ -118,17 +130,4 @@ def parse_asr_output(
         # 如果模型仍然返回了文本，则保留文本，但语言未知。
         return "", t
 
-    # 从元信息中提取 "language xxx"。
-    lang = ""
-    for line in meta_part.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        low = line.lower()
-        if low.startswith(_LANG_PREFIX):
-            val = line[len(_LANG_PREFIX):].strip()
-            if val:
-                lang = normalize_language_name(val)
-            break
-
-    return lang, text_part.strip()
+    return parse_asr_language(meta_part), text_part.strip()

@@ -1,0 +1,2 @@
+# 补丁的空白上下文行属于 diff 格式，保留上游补丁原字节。
+deploy/ascend_910b/patches/*.patch -whitespace

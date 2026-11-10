@@ -55,8 +55,8 @@ from vllm.multimodal.inputs import MultiModalFeatureSpec
 from vllm.sequence import IntermediateTensors
 from vllm.tokenizers import cached_tokenizer_from_config
 from vllm.transformers_utils.processor import cached_processor_from_config
-from ..transformers.configuration_qwen3_asr import Qwen3ASRThinkerConfig
-from qwen_asr.models.common.audio_lengths import (
+from ..qwen3_asr.config_model import Qwen3ASRThinkerConfig
+from qwen_asr.models.qwen3_asr.audio_lengths import (
     get_audio_output_lengths as _get_feat_extract_output_lengths,
 )
 from .audio import (

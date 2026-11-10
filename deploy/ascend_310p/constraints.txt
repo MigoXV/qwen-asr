@@ -1,0 +1,19 @@
+# 按官方 0.23.0.post1 兼容组合固定版本；在 migo-dl Python 底座从源码构建。
+torch==2.10.0
+torch-npu==2.10.0.post4
+torchvision==0.25.0
+torchaudio==2.10.0
+transformers==5.5.4
+vllm==0.23.0
+vllm-ascend==0.23.0.post1
+cmake==3.31.6
+grpcio==1.78.0
+protobuf==6.33.5
+typer==0.24.0
+msgpack==1.1.2
+librosa==0.11.0
+openai==2.54.0
+mcp==1.30.0
+fastapi==0.123.10
+fastapi-cloud-cli==0.24.0
+prometheus-fastapi-instrumentator==7.1.0

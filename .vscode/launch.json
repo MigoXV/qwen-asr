@@ -2,37 +2,56 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Qwen ASR: vLLM",
+            "name": "Qwen ASR: cpu",
             "type": "debugpy",
             "request": "launch",
             "module": "qwen_asr.commands.app",
-            "args": ["vllm"],
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env",
-            "env": {
-                "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
-                "VLLM_WORKER_MULTIPROC_METHOD": "spawn"
-            }
-        },
-        {
-            "name": "Qwen ASR: Transformers",
-            "type": "debugpy",
-            "request": "launch",
-            "module": "qwen_asr.commands.app",
-            "args": ["transformers"],
+            "args": [
+                "serve",
+                "--backend",
+                "cpu"
+            ],
             "console": "integratedTerminal",
             "envFile": "${workspaceFolder}/.env"
         },
         {
-            "name": "Python 调试程序: 当前文件",
+            "name": "Qwen ASR: cuda",
             "type": "debugpy",
             "request": "launch",
-            "program": "${file}",
+            "module": "qwen_asr.commands.app",
+            "args": [
+                "serve",
+                "--backend",
+                "cuda"
+            ],
             "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env",
-            "env": {
-                "PYTHONPATH": "${workspaceFolder}"
-            }
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "name": "Qwen ASR: ascend-910b",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "qwen_asr.commands.app",
+            "args": [
+                "serve",
+                "--backend",
+                "ascend-910b"
+            ],
+            "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "name": "Qwen ASR: ascend-310p",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "qwen_asr.commands.app",
+            "args": [
+                "serve",
+                "--backend",
+                "ascend-310p"
+            ],
+            "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env"
         }
     ]
 }

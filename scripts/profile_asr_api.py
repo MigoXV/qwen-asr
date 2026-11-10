@@ -1,6 +1,6 @@
 """按信号采集 API 主线程 CPU profile，关闭采样后可在同实例正常压测。
 
-ASR_API_PROFILE_PATH=/home/.../api.pstats poetry run python scripts/profile_asr_api.py vllm-ascend ...
+ASR_API_PROFILE_PATH=/home/.../api.pstats poetry run python scripts/profile_asr_api.py serve --backend ascend-910b ...
 kill -USR1 <API PID> 开始，kill -USR2 <API PID> 停止并保存。
 kill -WINCH <API PID> 在差分验证过的原版/优化重复清理间切换，仅供同实例消融。
 """

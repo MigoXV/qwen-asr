@@ -54,6 +54,7 @@ async def resources(output, done, memory_limit_mib=12288):
 @app.command()
 def grpc_load(output:Path=typer.Option(...), rounds:int=typer.Option(3), clients:int=typer.Option(32), slots:int=typer.Option(8)):
     output.mkdir(parents=True,exist_ok=False)
+    os.environ["QWEN_ASR_BACKEND"] = "ascend-910b"
     async def run():
         sr,items=variants(Path('data-bin/rita.wav'),[30])
         item=items[-1]
@@ -87,9 +88,16 @@ def engine(output:Path=typer.Option(...),slots:int=typer.Option(8),trace:bool=ty
     os.environ['VLLM_TORCH_PROFILER_WITH_PROFILE_MEMORY']='0'
     script_path=str(Path(__file__).resolve().parent)
     os.environ['PYTHONPATH']=script_path+os.pathsep+os.environ.get('PYTHONPATH','')
+    os.environ["QWEN_ASR_BACKEND"] = "ascend-910b"
     async def run():
-        from qwen_asr.inferencers.vllm.inferencer import VLLMInferencer
-        from qwen_asr.engines.vllm.ascend.config import kv_cache_bytes
+        from qwen_asr.inferencers.vllm import VLLMInferencer
+        from qwen_asr.inferencers.preprocessing import Preprocessor
+        from qwen_asr.engines.vllm.engine import VLLMEngine
+        from qwen_asr.configs import EngineConfig
+        from qwen_asr.backends.vllm_plugin import register_qwen_asr
+        from qwen_asr.models.qwen3_asr.processor import Qwen3ASRProcessor
+        register_qwen_asr()
+        from qwen_asr.backends.base import kv_cache_bytes
         from qwen_asr.inferencers.text.asr_output import parse_asr_output
         sr,items=variants(Path('data-bin/rita.wav'),[10,20,30] if validate_lengths else ([duration] if duration else []));item=items[-1]
         audio=np.frombuffer(item['pcm'],dtype='<i2').astype(np.float32)/32768
@@ -103,8 +111,6 @@ def engine(output:Path=typer.Option(...),slots:int=typer.Option(8),trace:bool=ty
                     compilation_config={'mode':3,'cudagraph_mode':'FULL_DECODE_ONLY','cudagraph_capture_sizes':list(range(1,slots+1))},
                     additional_config={'ascend_compilation_config':{'enable_npugraph_ex':npugraph_ex}},
                     profiler_config={'profiler':'torch','torch_profiler_dir':str(output/'trace'),'ignore_frontend':True,'torch_profiler_with_stack':False})
-        if __import__('importlib.metadata',fromlist=['version']).version('vllm').startswith('0.13.'):
-            config.pop('additional_config')
         if production_triton:
             config['additional_config']['qwen_asr_triton_decode'] = True
         if production_encoder_graph:
@@ -116,8 +122,12 @@ def engine(output:Path=typer.Option(...),slots:int=typer.Option(8),trace:bool=ty
         (output/'config.json').write_text(json.dumps(config,indent=2))
         done=asyncio.Event();monitor=asyncio.create_task(resources(output,done,memory_limit_mib))
         adapter=None
+        engine=None
+        preprocessing=Preprocessor(threads=4, capacity=256)
         try:
-            adapter=VLLMInferencer.LLM(**config)
+            engine=VLLMEngine.load(EngineConfig(config['model'], config['max_new_tokens'],
+                {key:value for key,value in config.items() if key not in {'model','max_new_tokens'}}))
+            adapter=VLLMInferencer(engine, Qwen3ASRProcessor.from_pretrained(config['model'], fix_mistral_regex=True))
             llm=adapter.engine.model
             worker_info=await llm.collective_rpc('diagnostic_control',args=('info',))
             (output/'worker-info.json').write_text(json.dumps(worker_info,indent=2))
@@ -268,7 +278,10 @@ def engine(output:Path=typer.Option(...),slots:int=typer.Option(8),trace:bool=ty
             final_info=await llm.collective_rpc('diagnostic_control',args=('info',))
             (output/'final-worker-info.json').write_text(json.dumps(final_info,indent=2))
         finally:
-            if adapter:await adapter.aclose()
+            try:
+                if engine:await engine.aclose()
+            finally:
+                await preprocessing.aclose()
             done.set();await monitor
     asyncio.run(run())
 

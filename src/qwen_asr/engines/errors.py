@@ -2,8 +2,8 @@
 
 
 class EngineUnavailable(RuntimeError):
-    """A worker or its IPC connection failed."""
+    """推理引擎不可用或执行资源已失效。"""
 
 
 class EngineCapacityExceeded(RuntimeError):
-    """All bounded engine slots are occupied."""
+    """推理或 CPU 预处理的有界容量已满。"""

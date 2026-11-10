@@ -6,6 +6,17 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 
+class TextTokenizer:
+    """测试用确定性 token 表，含多字符和协议标签 token。"""
+
+    eos_token_id = 0
+    pad_token_id = 1
+    merged = {2000000: '你好', 2000001: '<asr_text>', 2000002: '<asr_text>你好'}
+
+    def decode(self, ids, **kwargs):
+        return ''.join(self.merged[i] if i in self.merged else chr(i) for i in ids if i not in (0, 1))
+
+
 class FakeSamplingParams:
     def __init__(self, output_kind=None) -> None:
         self.output_kind = output_kind
@@ -17,12 +28,13 @@ class FakeSamplingParams:
 @dataclass
 class FakeCompletionOutput:
     text: str
+    token_ids: tuple[int, ...] = ()
 
 
 class FakeRequestOutput:
     def __init__(self, request_id: str, text: str, finished: bool) -> None:
         self.request_id = request_id
-        self.outputs = [FakeCompletionOutput(text=text)]
+        self.outputs = [FakeCompletionOutput(text=text, token_ids=tuple(map(ord, text)))]
         self.finished = finished
 
 
@@ -101,11 +113,15 @@ class FakeLLM:
         output_kind = getattr(sampling_params, "output_kind", None)
         is_delta = str(getattr(output_kind, "name", output_kind)).lower() == "delta"
         previous_text = ""
+        previous_tokens = 0
         async for output in self.llm_engine.generate(engine_request_id, inp):
             if is_delta:
                 current_text = output.outputs[0].text
                 if current_text.startswith(previous_text):
                     output.outputs[0].text = current_text[len(previous_text) :]
+                    ids = output.outputs[0].token_ids
+                    output.outputs[0].token_ids = ids[previous_tokens:]
+                    previous_tokens = len(ids)
                 previous_text = current_text
             yield output
 
@@ -133,13 +149,12 @@ class FakeModel:
         suffix = force_language or "auto"
         return f"{context}|{suffix}"
 
-    async def transcribe_stream(
-        self,
-        audio,
-        sample_rate: int,
-        context: str = "",
-        language: Optional[str] = None,
-    ):
+    def prepare(self, audio, sample_rate, context="", language=None):
+        return dict(audio=audio, sample_rate=sample_rate, context=context, language=language)
+
+    async def transcribe_stream(self, inputs):
+        audio, sample_rate = inputs['audio'], inputs['sample_rate']
+        context, language = inputs['context'], inputs['language']
         request_id = f"request-{next(self._counter)}"
         prompt = self._build_text_prompt(context, self._normalize_force_language(language))
         self.seen_audios.append((audio, sample_rate))

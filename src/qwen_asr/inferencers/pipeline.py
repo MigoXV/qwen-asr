@@ -5,7 +5,8 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 from typing import Tuple
 
-import numpy as np
+from qwen_asr.inferencers.audio import decode_audio
+from qwen_asr.inferencers.preprocessing import Preprocessor
 
 from qwen_asr.inferencers.base import ASRInferencer
 from qwen_asr.inferencers.text.transcript_parser import StreamingTranscriptParser
@@ -22,8 +23,12 @@ class ASRPipeline:
     该类只处理普通 Python 数据，不依赖 gRPC context、状态码或 proto 对象。
     """
 
-    def __init__(self, inferencer: ASRInferencer) -> None:
+    def __init__(self, inferencer: ASRInferencer, preprocessing: Preprocessor | None = None,
+                 *, inline_audio_bytes: int = 0) -> None:
         self.inferencer = inferencer
+        self.preprocessing = preprocessing
+        self.inline_audio_bytes = inline_audio_bytes
+        self._warmed = False
 
     async def infer(
         self,
@@ -35,23 +40,17 @@ class ASRPipeline:
         context: str = "",
     ) -> AsyncIterator[ASRResult]:
         """解码音频字节并流式返回转写结果。"""
-        audio = self.decode_audio(audio_bytes)
-        logger.info(
-            "Received audio content: %d bytes (≈%.1fs at %dHz), language=%s",
-            len(audio_bytes),
-            len(audio) / sample_rate,
-            sample_rate,
-            language_code,
-        )
-
+        args = (audio_bytes, sample_rate, context, language_code)
+        # CUDA 实测该范围的热准备 P95 < 0.2 ms；冷准备与大输入仍走有界线程池。
+        inline = (self._warmed and len(audio_bytes) <= self.inline_audio_bytes
+                  and len(context or "") <= 4096 and len(language_code or "") <= 64)
+        if self.preprocessing is not None and not inline:
+            inputs = await self.preprocessing.run(self._prepare, *args)
+            self._warmed = True
+        else:
+            inputs = self._prepare(*args)
         transcript_parser = StreamingTranscriptParser(language_code=language_code)
-        # 启动推理，流式输出转写文本
-        stream = self.inferencer.transcribe_stream(
-            audio=audio,
-            sample_rate=sample_rate,
-            context=context,
-            language=language_code,
-        )
+        stream = self.inferencer.transcribe_stream(inputs)
         async with aclosing(stream):
             async for chunk in stream:
                 # 将每个增量片段推入转写解析器，获取当前完整转写、增量文本和是否有更新。
@@ -62,11 +61,9 @@ class ASRPipeline:
         # 最后返回完整转写并标记结束
         yield transcript_parser.transcript, "", True
 
-    @staticmethod
-    def decode_audio(audio_bytes: bytes) -> np.ndarray:
-        """将 PCM16/WAV 音频字节解码为 float32 数组。"""
-        if audio_bytes.startswith(b"RIFF"):
-            audio_bytes = audio_bytes[44:]
-        audio = np.frombuffer(audio_bytes, dtype=np.int16).astype(np.float32)
-        audio /= 32768.0
-        return audio
+    def _prepare(self, audio_bytes: bytes, sample_rate: int, context: str, language: str):
+        # 一次 CPU 提交完成解码与任务适配，避免连续两次线程切换拆散到达批次。
+        audio = decode_audio(audio_bytes, sample_rate)
+        logger.info("Received audio content: %d bytes (≈%.1fs at %dHz), language=%s",
+                    len(audio_bytes), len(audio) / sample_rate, sample_rate, language)
+        return self.inferencer.prepare(audio, sample_rate, context, language)
