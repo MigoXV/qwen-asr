@@ -45,9 +45,10 @@ MODEL_DIR=/path/to/Qwen3-ASR-0.6B NPU=0 PORT=50011 bash scripts/serve_ascend310p
 ```
 
 310P 脚本默认前台，`DETACH=1` 可后台运行，`NAME` 可指定容器名。模型外置只读挂载；910B 专属优化由其 Backend 检查，不能直接用于其他平台。
+脚本在宿主机发布 `PORT` 和 `HTTP_PORT`，后者默认取 `PORT + 1`。容器内分别监听 50011 和 50012。手动启动 CPU 或 CUDA 容器时可用 `-p 50051:50051 -p 50052:50052` 发布两个默认端口。
 
 日志出现 `ASR ready` 且完整识别请求成功后判定服务就绪。应用在监听前完成模型及前端链路预热。
-向当前实例发送 SIGINT/SIGTERM，由 Application 按顺序关闭 gRPC、引擎与线程池；容器使用当前实例的容器名执行停止操作。
+向当前实例发送 SIGINT/SIGTERM，由 Application 按顺序关闭 HTTP、gRPC、引擎与线程池。容器使用当前实例的容器名执行停止操作。
 关闭后检查对应端口、应用及 vLLM 子进程、设备内存和共享内存是否释放。只清理本任务创建的资源。
 引擎故障会使应用退出，重启交给外部服务管理器；第三方 CPU 线程永久阻塞时也由外部编排终止整个实例。
 
@@ -55,7 +56,8 @@ MODEL_DIR=/path/to/Qwen3-ASR-0.6B NPU=0 PORT=50011 bash scripts/serve_ascend310p
 
 `StreamingRecognize` 先发送配置，再发送且仅发送一条完整音频，随后结束输入流。
 输入为单声道 PCM16 或合法 PCM16 WAV，采样率为正且与 WAV 一致，最长 30 秒，消息上限 4 MiB。
-输出是整段音频的增量转写。协议定义见 [ux_speech.proto](../src/qwen_asr/protos/asr/ux_speech.proto)。
+输出是整段音频的增量转写。协议定义见 [ux_speech.proto](../protos/asr/ux_speech.proto)。
+协议源文件在根目录的 `protos/`。在包含 `grpcio==1.78.0`、`grpcio-tools==1.78.0` 和 `mypy-protobuf` 的 Poetry 环境中，运行 `bash scripts/run_grpcio_tools.sh`。该脚本将 UxSpeech 和 AHA 的 Python 代码及类型声明分别生成到 `src/qwen_asr/protos/asr/` 和 `src/qwen_asr/protos/aha_grpc/v1/`。升级 AHA 协议时，同步同一上游 revision 的 `codec_schema.json`。
 
 | 现象 | 优先检查 |
 | --- | --- |
@@ -131,3 +133,38 @@ git ls-tree -r --name-only ab1af60 docs/
 ```
 
 后续仅在产生新的有效结论时更新本节的 revision、范围与限制；需要完整实验交付时按任务约定保存材料。
+
+## AHA gRPC 连续转写
+
+`/aha.grpc.v1.AhaRealtime/Connect` 与 UxSpeech 共用 `--port`。实例以明文 HTTP/2 提供 gRPC，部署网关可终止 TLS。对应协议及编解码映射源自 audio-harness 的 `038d832`。在上游 Python 环境中，将 `grpc.aio.insecure_channel(target)` 传给 `AhaGrpcClient` 即可直连。aha-flow 桌面客户端使用 WebSocket，可通过提供该传输的适配服务接入。
+
+`GET /v1/models` 在独立 HTTP 端口返回模型列表。使用 `curl -fsS http://127.0.0.1:50052/v1/models` 查询默认实例。列表首先返回 `qwen3-asr-energy`，配置 `--vad-model-path` 并完成 FireRed 预热后还会返回 `qwen3-asr-firered`。两条管线共用 ASR 实例。
+
+1. 建立双向流，metadata 传 `intent=transcription`。gRPC 的 AHA 扩展默认 v1。收到 `session.created` 后发送 `session.update`。
+2. 配置 `session.type=transcription` 和 `audio.input.format={type: "audio/pcm", rate: 16000}`，也支持 24000 Hz、单个 `language` 和 `prompt`。通过 `audio.input.transcription.model` 选择管线，首次省略时默认 energy。等 `session.updated` 回显有效配置再发音频。显式传入当前实例未提供的名称会返回 `model_not_found`，可在原连接纠正。开始收音后模型名固定，切换时需另建连接。
+3. 每个 `input_audio_buffer.append.audio` 携带完整 PCM16LE 样本。自动模式按语音段发送标准起止、AHA 物理段起止与轮次完成事件。长句以约 20 秒为界分段。收到 `input_audio_buffer.committed` 后，按 `item_id` 归并正式转写 delta 和 completed/failed；边界毫秒数相对本次连接的全部输入。
+4. 设 `turn_detection: null` 后由客户端 commit。一轮手动提交可以拆为多个 20 秒内部识别块，归入同一 item。未提交手动缓冲最多 4 MiB。clear 丢弃尚未提交的音频。发送完可半关闭输入并继续读取，直到所有已提交项收尾。
+5. 自动模式显式提交纯静音返回 `input_audio_buffer_commit_no_speech`，空提交或已自动提交的重复提交返回 `input_audio_buffer_commit_empty`。错误携带请求的 event_id，参数错误提供字段路径。首版支持物理 VAD，语义 VAD 和降噪配置返回配置错误。
+
+能量 VAD 使用 20 ms 帧、−35/−45 dBFS 双阈值、60 ms 起音、300 ms 尾静音、200 ms 前置缓冲。FireRed 模型与前端源自 fireredvad 的 `be066d2`，默认 FP32 CPU，也可用 `--vad-device cuda:N`。实例最多容纳 128 个连续会话，每条会话最多排队两项已提交音频。与 UxSpeech 共享的 ASR 容量由 `--max-inflight` 控制。Worker 退出时会话收到故障，实例回收 ASR 和 IPC，由部署系统重启。正常关闭日志含 VAD 批大小分布、剩余会话数及在途 PCM 峰值。
+
+真实模型回归使用本地参考录音和指定权重。在仓库根目录执行：
+
+```bash
+QWEN_ASR_TEST_VAD_MODEL=/models/firered-vad-stream \
+QWEN_ASR_TEST_VAD_DEVICE=cpu \
+  poetry run python -m unittest tests.integration.test_firered_stream -v
+```
+
+将 `QWEN_ASR_TEST_VAD_DEVICE` 改为 `cuda:0` 可在分配的 CUDA 卡上运行同一组用例。参考录音 `rita.wav` 的 16、24 kHz 版本在两个交错会话中分别与上游 `be066d2` 对照，CPU 与 CUDA 的语音起止和已确认音频位置均与上游一致。
+
+### 8 路实时回放实测
+
+2026-11-30，在一张 A100 PCIe 40 GiB 上运行 Qwen3-ASR-0.6B BF16、vLLM 0.14.1、Torch 2.9.1，ASR 配置为 4 个生成槽和 `--max-inflight 8`。每路用上游 AHA 客户端按实时速度发送 100 ms 音频包，将 5.13 秒中文录音加 1 秒静音重复 20 次。每轮先预热，表中延迟从客户端收到 `input_audio_buffer.committed` 算起，起止检测的等待时间在此之前。
+
+| VAD 和代码版本 | 墙钟时间 | 输入音频 | 完成条目 / 错误 | 首个 delta P50 / P95 / P99 | completed P50 / P95 / P99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CPU 能量，`1615984` | 122.64 s | 980.79 s | 320 / 0 | 152 / 234 / 242 ms | 204 / 267 / 276 ms |
+| FireRed 与 ASR 同卡，`918ba71` | 122.66 s | 980.79 s | 320 / 0 | 147 / 245 / 262 ms | 206 / 280 / 291 ms |
+
+两轮均跟上了 8 路发送节奏。能量轮和 FireRed 轮的 gRPC / protobuf 版本不同，数据分别记录各自配置在该录音上的表现。另以 CPU FireRed 验证 1、4、8 路，8 路回放 30.72 秒、完成 80 个条目、错误 0。以上结果覆盖重复短音频负载，尚未测量最大并发、长时间运行和混合语料识别率。

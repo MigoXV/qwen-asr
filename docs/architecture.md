@@ -7,7 +7,8 @@ src/qwen_asr/
 ├── commands/app.py       # Typer 参数、环境变量和日志入口
 ├── application.py        # 配置解析、组件组装、就绪、监督与关闭
 ├── configs.py            # 公共类型化配置
-├── servicer/             # gRPC 协议、RPC 容量、deadline 和状态映射
+├── servicer/             # gRPC 转写、HTTP 模型发现、RPC 容量和状态映射
+├── vad/                  # 连续转写 VAD 进程、异步客户端及两种检测器
 ├── inferencers/          # 音频、语言、提示词、预处理与流式文本解析
 ├── engines/              # 公共异步生成契约与 vLLM 适配
 ├── models/
@@ -21,8 +22,10 @@ src/qwen_asr/
 │   ├── cuda/            # CUDA 组装、A100 投影及编码器执行图
 │   ├── ascend_910b/     # 910B 配置、Worker、模型扩展和 kernel
 │   └── ascend_310p/     # 310P 配置、Worker 和编码器适配
-└── protos/               # protobuf 协议与生成代码
+└── protos/               # protobuf 与 gRPC 的 Python 生成代码
 ```
+
+协议源码位于仓库根目录的 `protos/`。
 
 启动链路：`CLI → Application → Backend 选择与配置 → 组件组装 → 预热 → gRPC 监听`。
 请求链路：`gRPC → ASRPipeline → VLLMInferencer → VLLMEngine → vLLM`。
@@ -52,7 +55,7 @@ Worker 和 kernel 校验实际工具链、设备、模型、形状和图缓冲�
 ## 请求与生命周期
 
 传输层持有 protobuf 与 gRPC context；Pipeline 使用普通 Python/NumPy 数据，统一维护音频规则、提示词和结果解析；vLLM 拥有设备张量、Engine Core、Worker 和调度。
-应用不增加引擎宿主进程、IPC、调度器或 runner 框架。
+连续转写由 `servicer/realtime/` 管理会话时间轴、PCM 缓冲、段队列及事件。VAD 子进程通过实例私有的 ZeroMQ IPC 接收原始 PCM，以会话 ID、序号及 worker generation 关联请求。每条会话按序提交，FireRed 按特征和缓存形状合批。已闭合音频段进入同一 ASRPipeline。收音和识别并行，两项 RPC 共享 ASR 容量。
 
 Engine 的增量事件保留文本及真实 token ID。Inferencer 的请求准备结果分开保存引擎输入、音频采样信息和指定语言；中文正文预算在 ASR 层按原始 token 计数，超限关闭生成流并抛出领域错误，gRPC 仅负责状态映射。
 
@@ -60,11 +63,11 @@ Pipeline 把音频解码与 `Inferencer.prepare` 合并成一次有界 CPU 提�
 Backend 可声明经过对应平台测量的轻量准备预算；当前 CUDA 对已预热、符合预算的输入内联准备，其余输入及 CPU/NPU 使用线程池。预算以代码为准。
 取消等待不会强杀已执行的线程，实际完成前仍占用预处理容量，迟到结果丢弃。
 
-RPC 容量覆盖读取、预处理、生成与响应；deadline 使用单调时钟，取客户端 deadline 与服务超时的较小值。
+UxSpeech RPC 容量覆盖读取、预处理、生成与响应；deadline 使用单调时钟，取客户端 deadline 与服务超时的较小值。
 请求取消或超时会关闭生成流并 abort 对应请求，不增加跨请求音频会话状态。
 
 Application 拥有线程池、引擎、服务、信号和监督任务。模型初始化后跑通静音音频的完整 Pipeline，成功才监听；预热失败或超时退出，停止事件可取消异步预热。
-关闭顺序为 gRPC drain → 停止监督任务 → Engine 关闭 → 线程池回收。先关闭服务再取消 gRPC termination waiter，避免破坏其内部 shutdown future。
+关闭顺序为 HTTP 停止 → gRPC drain → 停止监督任务 → ASR 引擎和 VAD Worker 关闭 → 线程池回收。先关闭 gRPC 再取消 termination waiter，避免破坏其内部 shutdown future。
 同步 vLLM 初始化留在启动阶段；设备对象和 socket 不跨线程迁移。
 引擎故障使应用退出，由 systemd/容器决定重启；永久阻塞的第三方线程需由外部编排整体终止。
 

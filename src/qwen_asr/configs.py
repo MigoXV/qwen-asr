@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from enum import Enum
 import math
+from pathlib import Path
+import re
 from typing import Any
 
 
@@ -64,12 +66,32 @@ class ServingConfig:
     shutdown_grace: float = 5
     max_chinese_tokens_per_second: int = 10
 
+    vad_model_path: str | None = None
+    vad_device: str = "cpu"
+    http_port: int | None = None
+
+    @property
+    def models_port(self) -> int:
+        return self.http_port if self.http_port is not None else self.port + 1
+
     def __post_init__(self):
+        if not re.fullmatch(r"cpu|cuda:[0-9]+", self.vad_device):
+            raise ValueError("vad-device must be cpu or cuda:N")
+        if self.vad_model_path is None and self.vad_device != "cpu":
+            raise ValueError("energy VAD requires cpu; specify a FireRed VAD model for CUDA")
+        if self.vad_model_path is not None:
+            for filename in ("config.json", "model.safetensors", "cmvn.ark"):
+                if not (Path(self.vad_model_path) / filename).is_file():
+                    raise ValueError(f"Missing VAD model file: {self.vad_model_path}/{filename}")
         rate = self.max_chinese_tokens_per_second
         if isinstance(rate, bool) or not isinstance(rate, int) or rate < 0:
             raise ValueError("max_chinese_tokens_per_second must be a nonnegative integer")
         if isinstance(self.port, bool) or not isinstance(self.port, int) or not 1 <= self.port <= 65535:
             raise ValueError("port must be between 1 and 65535")
+        if type(self.models_port) is not int or not 1 <= self.models_port <= 65535:
+            raise ValueError("http-port must be between 1 and 65535; specify it when port is 65535")
+        if self.models_port == self.port:
+            raise ValueError("http-port must be different from the gRPC port")
         if self.max_inflight is not None and (isinstance(self.max_inflight, bool) or
                 not isinstance(self.max_inflight, int) or self.max_inflight < 1):
             raise ValueError("max_inflight must be positive")

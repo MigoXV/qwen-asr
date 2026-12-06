@@ -1,7 +1,7 @@
 # Qwen3-ASR gRPC 服务
 
 通过 vLLM 异步接口提供语音识别，支持 CPU、CUDA、Ascend 910B 和 Ascend 310P。
-应用在一个事件循环中运行，使用有界线程池处理 CPU 预处理；Engine Core、Worker 和设备调度由 vLLM 管理。
+gRPC 异步接收请求，ASR 使用有界线程池做预处理，由 vLLM 调度模型。连续转写使用独立 VAD Worker 检测语音边界。
 
 ## 安装
 
@@ -28,6 +28,21 @@ poetry run python -m qwen_asr.commands.app serve --help
 服务完成模型和前端链路预热后才开放端口。就绪检查、平台启动入口和故障排查见[运维说明](docs/operations.md)。
 
 `StreamingRecognize` 接收一条配置和一条完整音频，再返回增量转写。输入为单声道 PCM16 或 PCM16 WAV，最长 30 秒；该接口用于整段音频识别。
+
+### 连续转写
+
+同一明文 gRPC 端口同时提供 `aha.grpc.v1.AhaRealtime/Connect`。默认管线 `qwen3-asr-energy` 使用 CPU 能量双阈值 VAD。要额外启用 `qwen3-asr-firered`，传入含有 `config.json`、`model.safetensors` 和 `cmvn.ark` 的本地流式模型目录。
+
+```bash
+poetry run qwen-asr serve --backend cuda --model /models/Qwen3-ASR \
+  --vad-model-path /models/firered-vad-stream --vad-device cuda:0 --http-port 50052
+
+curl -fsS http://127.0.0.1:50052/v1/models
+```
+
+`--vad-device` 默认 `cpu`，独立于 ASR 后端。HTTP 端口默认取 gRPC 端口加一，也可用 `QWEN_ASR_HTTP_PORT` 配置。
+
+客户端以 metadata `intent=transcription` 连接，在首次 `session.update` 的 `audio.input.transcription.model` 中选择列表里的模型名。省略该字段时使用 `qwen3-asr-energy`。旧客户端若发送 `default-audio`，请改用新名称。收到 `session.updated` 后可持续追加 16 或 24 kHz 单声道 PCM16LE 原始字节。断句后收到正式文本增量和最终结果。[连续转写协议与验证](docs/operations.md#aha-grpc-连续转写)
 
 ## 项目说明
 

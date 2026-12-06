@@ -18,7 +18,7 @@ ENV PATH="/root/.local/bin:${PATH}" \
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     cmake ninja-build libnuma-dev numactl libjemalloc2 libgomp1 libsndfile1 \
     libopenblas-dev gfortran unzip patchelf pciutils && rm -rf /var/lib/apt/lists/*
-COPY deploy/ascend_310p/constraints.txt ./deploy/ascend_310p/
+COPY deploy/ascend_310p/constraints.txt deploy/ascend_310p/app-requirements.txt ./deploy/ascend_310p/
 COPY deploy/ascend_310p/sources.sha256 ./deploy/ascend_310p/
 COPY scripts/install_ascend310p_runtime.sh ./scripts/
 RUN bash scripts/install_ascend310p_runtime.sh cann && rm -rf /tmp/ascend310p-packages
@@ -30,6 +30,6 @@ COPY README.md ./
 COPY src/ ./src/
 RUN poetry install --only-root
 COPY scripts/ ./scripts/
-EXPOSE 50011
+EXPOSE 50011 50012
 ENTRYPOINT ["bash", "scripts/entrypoint_ascend310p.sh"]
 CMD ["poetry", "run", "python", "-m", "qwen_asr.commands.app", "serve", "--backend", "ascend-310p", "--port", "50011"]

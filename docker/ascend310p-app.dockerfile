@@ -7,4 +7,6 @@ WORKDIR /app
 COPY pyproject.toml poetry.lock README.md ./
 COPY src/ ./src/
 COPY scripts/ ./scripts/
-RUN poetry install --only-root
+COPY deploy/ascend_310p/app-requirements.txt ./deploy/ascend_310p/
+RUN poetry run python -m pip install -r deploy/ascend_310p/app-requirements.txt && poetry install --only-root
+EXPOSE 50011 50012

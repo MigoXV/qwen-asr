@@ -17,8 +17,8 @@ COPY . .
 # 安装当前包
 RUN poetry install
 
-# 暴露 gRPC 服务端口
-EXPOSE 50051
+# 暴露 gRPC 和 HTTP 模型列表端口
+EXPOSE 50051 50052
 
 # 默认入口
 CMD ["poetry", "run", "python", "-m", "qwen_asr.commands.app", "serve", "--backend", "cuda"]

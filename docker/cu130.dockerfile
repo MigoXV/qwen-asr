@@ -7,6 +7,6 @@ RUN mkdir -p src/qwen_asr && \
     touch src/qwen_asr/__init__.py && \
     pip install .
 
-EXPOSE 50051
+EXPOSE 50051 50052
 
 ENTRYPOINT ["python3", "-m", "qwen_asr.commands.app", "serve", "--backend", "cuda"]

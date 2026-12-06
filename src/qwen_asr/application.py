@@ -26,9 +26,13 @@ async def _warm_frontend(pipeline) -> None:
 
 async def warm_frontend_or_stop(pipeline, stop: asyncio.Event, timeout: float = 180) -> bool:
     """就绪前完成真实前端链路；停止、失败或超时均关闭预热请求。"""
+    return await _startup_or_stop(lambda: _warm_frontend(pipeline), stop, timeout, "ASR frontend warmup")
+
+
+async def _startup_or_stop(start, stop, timeout, name):
     if stop.is_set():
         return False
-    warm = asyncio.create_task(_warm_frontend(pipeline))
+    warm = asyncio.create_task(start())
     stopping = asyncio.create_task(stop.wait())
     try:
         done, _ = await asyncio.wait((warm, stopping), timeout=timeout,
@@ -36,7 +40,7 @@ async def warm_frontend_or_stop(pipeline, stop: asyncio.Event, timeout: float = 
         if stopping in done:
             return False
         if warm not in done:
-            raise TimeoutError("ASR frontend warmup timed out")
+            raise TimeoutError(f"{name} timed out")
         warm.result()
         return True
     finally:
@@ -63,9 +67,11 @@ def resolve_configuration(name: BackendName, options: EngineOptions, serving: Se
     return backend, engine_config, serving
 
 
-async def supervise(engine, server, stop: asyncio.Event) -> None:
+async def supervise(engine, server, stop: asyncio.Event, vad=None, http=None) -> None:
     tasks = [asyncio.create_task(server.wait_closed()),
              asyncio.create_task(engine.wait_failure()), asyncio.create_task(stop.wait())]
+    if vad is not None:
+        tasks.append(asyncio.create_task(vad.wait_failure()))
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
@@ -73,7 +79,11 @@ async def supervise(engine, server, stop: asyncio.Event) -> None:
     finally:
         # 先 stop 再取消 waiter，避免破坏 gRPC 内部关闭 future。
         try:
-            await server.aclose()
+            try:
+                if http is not None:
+                    await http.aclose()
+            finally:
+                await server.aclose()
         finally:
             for task in tasks:
                 task.cancel()
@@ -86,9 +96,11 @@ async def serve(name: BackendName, options: EngineOptions, serving: ServingConfi
     # 在导入 vLLM 前确定平台；其内部 spawn 子进程继承同一注册选择。
     previous = os.environ.get("QWEN_ASR_BACKEND")
     os.environ["QWEN_ASR_BACKEND"] = name.value
+    vad = None
     preprocessing = None
     engine = None
     server = None
+    http = None
     signals = []
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
@@ -100,9 +112,15 @@ async def serve(name: BackendName, options: EngineOptions, serving: ServingConfi
         from qwen_asr.engines.vllm.engine import VLLMEngine
         from qwen_asr.inferencers.pipeline import ASRPipeline
         from qwen_asr.inferencers.vllm import VLLMInferencer
+        from qwen_asr.servicer.models_http import ModelsHTTPServer
         from qwen_asr.servicer.server import GRPCServer
 
+        from qwen_asr.vad.engine import VadEngine
+
         validate_device(backend)
+        vad = VadEngine(serving.vad_model_path, serving.vad_device)
+        if not await _startup_or_stop(vad.start, stop, vad.client.config.startup_timeout_s, "VAD startup"):
+            return
         register_qwen_asr()
         module, attribute = backend.processor_entrypoint.split(":")
         processor = getattr(import_module(module), attribute).from_pretrained(
@@ -116,24 +134,34 @@ async def serve(name: BackendName, options: EngineOptions, serving: ServingConfi
         logger.info("Warming ASR frontend before accepting RPCs")
         if not await warm_frontend_or_stop(pipeline, stop):
             return
-        server = GRPCServer(pipeline, serving)
+        server = GRPCServer(pipeline, serving, vad)
         await server.start()
+        http = ModelsHTTPServer(server.models, serving.shutdown_grace)
+        await http.start(serving.models_port)
         logger.info("ASR ready: backend=%s model=%s max_inflight=%d inline_audio_bytes=%d engine=%s",
                     name.value, config.model, serving.max_inflight,
                     backend.inline_audio_bytes, config.arguments)
-        await supervise(engine, server, stop)
+        await supervise(engine, server, stop, vad, http)
     finally:
         async def cleanup():
             try:
-                if server is not None:
-                    await server.aclose()
+                if http is not None:
+                    await http.aclose()
             finally:
                 try:
-                    if engine is not None:
-                        await engine.aclose()
+                    if server is not None:
+                        await server.aclose()
                 finally:
-                    if preprocessing is not None:
-                        await preprocessing.aclose(serving.shutdown_grace)
+                    try:
+                        if engine is not None:
+                            await engine.aclose()
+                    finally:
+                        try:
+                            if vad is not None:
+                                await vad.aclose()
+                        finally:
+                            if preprocessing is not None:
+                                await preprocessing.aclose(serving.shutdown_grace)
         cleanup_task = asyncio.create_task(cleanup())
         try:
             await asyncio.shield(cleanup_task)

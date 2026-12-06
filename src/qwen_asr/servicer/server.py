@@ -7,13 +7,16 @@ import grpc
 from qwen_asr.configs import ServingConfig
 from qwen_asr.inferencers.pipeline import ASRPipeline
 from qwen_asr.protos.asr.ux_speech_pb2_grpc import add_UxSpeechServicer_to_server
+from qwen_asr.protos.aha_grpc.v1.aha_realtime_pb2_grpc import add_AhaRealtimeServicer_to_server
+from qwen_asr.servicer.model_catalog import model_catalog
+from qwen_asr.servicer.realtime.service import RealtimeServicer
 from qwen_asr.servicer.servicer import ASRServicer
 
 logger = logging.getLogger(__name__)
 
 
 class GRPCServer:
-    def __init__(self, pipeline: ASRPipeline, config: ServingConfig):
+    def __init__(self, pipeline: ASRPipeline, config: ServingConfig, vad):
         self.config = config
         self._closed = False
         self.server = grpc.aio.server(options=[
@@ -23,6 +26,9 @@ class GRPCServer:
                                    max_concurrent_requests=config.max_inflight,
                                    request_timeout=config.request_timeout)
         add_UxSpeechServicer_to_server(self.servicer, self.server)
+        self.models = model_catalog(vad.detectors)
+        realtime = RealtimeServicer(vad, pipeline, self.servicer.capacity, config, self.models)
+        add_AhaRealtimeServicer_to_server(realtime, self.server)
 
     async def start(self) -> None:
         if not self.server.add_insecure_port(f"[::]:{self.config.port}"):

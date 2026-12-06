@@ -87,5 +87,5 @@ if [[ "$PHASE" == all || "$PHASE" == python ]]; then
     poetry run python -m pip uninstall -y triton triton-ascend
     poetry run python -m pip install -c deploy/ascend_310p/constraints.txt \
         'grpcio==1.78.0' 'protobuf==6.33.5' 'typer==0.24.0' 'msgpack==1.1.2' \
-        'sox==1.5.0' 'librosa==0.11.0' absl-py
+        'sox==1.5.0' 'librosa==0.11.0' absl-py -r deploy/ascend_310p/app-requirements.txt
 fi

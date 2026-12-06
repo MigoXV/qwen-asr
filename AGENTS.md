@@ -11,7 +11,7 @@
 
 - 平台默认值、组件选择和优化归 `backends/`；共同生成与取消机制归 `engines/`。公共模型、Engine、ASR 流程和服务不导入具体 Backend，Backend 之间不互相导入。
 - 有共同实现时复用类和函数；平台差异留在对应目录。CPU/CUDA 复用共享模型，910B 扩展共享模型，310P 保留上游模型与 Processor。
-- 应用复用 vLLM 异步接口，以协程和有界 CPU 线程池处理服务工作。设备执行、调度和框架子进程归 vLLM；不增加项目自己的引擎宿主进程、IPC 或调度层。
+- 应用复用 vLLM 异步接口，以协程和有界 CPU 线程池处理服务工作。ASR 设备执行、调度和框架子进程归 vLLM。连续转写的 VAD Worker 由 Application 独立启动和监督，VAD 会话状态、IPC 和批执行归 `vad/`。
 - 配置类型看 `src/qwen_asr/configs.py`，默认值和静态平台约束看 Backend `configure`，实际设备与图资源约束看 Worker/kernel。共享模型接收显式配置；不增加环境变量解析或静默丢弃参数。
 - 运行栈和构建约束以 [operations.md](docs/operations.md#运行环境) 指向的部署材料为准。公共 Poetry 锁文件不统一管理互斥的硬件运行栈。
 

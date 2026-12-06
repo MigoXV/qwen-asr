@@ -25,6 +25,17 @@ class CLIConfigurationTest(unittest.TestCase):
         backend, options, serving, _ = serve.call_args.args
         self.assertEqual((backend, options.model, options.max_num_seqs, serving.port),
                          (BackendName.CUDA, "/model", 8, 50052))
+        self.assertEqual(serving.models_port, 50053)
+
+    def test_models_http_port_cli_overrides_environment(self):
+        with patch.object(cli, "serve", new_callable=AsyncMock) as serve, patch.object(cli, "configure_logging"):
+            result = CliRunner().invoke(cli.app, ["serve", "--http-port", "8001"], env={
+                "QWEN_ASR_BACKEND": "cuda", "QWEN_ASR_MODEL": "/model", "QWEN_ASR_HTTP_PORT": "8000"})
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(serve.call_args.args[2].models_port, 8001)
+        for kwargs in ({"port": 65535}, {"http_port": 50051}, {"http_port": 0}):
+            with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, "http-port"):
+                ServingConfig(**kwargs)
 
     def test_910b_flags_rejected_on_other_backends(self):
         for name in ("cpu", "cuda", "ascend-310p"):

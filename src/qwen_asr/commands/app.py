@@ -1,4 +1,4 @@
-"""Qwen3-ASR 单进程异步服务入口。"""
+"""Qwen3-ASR 异步 gRPC 服务入口。"""
 
 import asyncio
 import logging
@@ -25,6 +25,8 @@ def main() -> None:
 def serve_command(
     backend: BackendName = typer.Option(..., "--backend", envvar="QWEN_ASR_BACKEND"),
     model: str = typer.Option(..., "--model", envvar="QWEN_ASR_MODEL"),
+    vad_model_path: str | None = typer.Option(None, envvar="QWEN_ASR_VAD_MODEL_PATH", help="本地 FireRed 流式模型目录，提供后启用 qwen3-asr-firered。"),
+    vad_device: str = typer.Option("cpu", envvar="QWEN_ASR_VAD_DEVICE", help="VAD 设备：cpu 或 cuda:N。"),
     max_new_tokens: int = typer.Option(256, min=1, envvar="QWEN_ASR_MAX_NEW_TOKENS"),
     max_chinese_tokens_per_second: int = typer.Option(
         10, min=0, envvar="QWEN_ASR_MAX_CHINESE_TOKENS_PER_SECOND",
@@ -42,6 +44,8 @@ def serve_command(
     encoder_graph: bool = typer.Option(False, "--encoder-graph/--no-encoder-graph", envvar="QWEN_ASR_ENCODER_GRAPH"),
     fused_rope: bool | None = typer.Option(None, "--fused-rope/--no-fused-rope", envvar="QWEN_ASR_FUSED_ROPE"),
     port: int = typer.Option(50051, min=1, max=65535, envvar="QWEN_ASR_PORT"),
+    http_port: int | None = typer.Option(None, min=1, max=65535, envvar="QWEN_ASR_HTTP_PORT",
+                                         help="模型列表 HTTP 端口，默认取 gRPC 端口加一。"),
     context: str = typer.Option("", envvar="QWEN_ASR_CONTEXT"),
     max_inflight: int | None = typer.Option(None, min=1, envvar="QWEN_ASR_MAX_INFLIGHT"),
     request_timeout: float = typer.Option(180, min=.001, envvar="QWEN_ASR_REQUEST_TIMEOUT"),
@@ -62,7 +66,8 @@ def serve_command(
                                 enforce_eager, graph_mode, async_scheduling)
         serving = ServingConfig(port, context, max_inflight, request_timeout,
                                 preprocess_threads, shutdown_grace,
-                                max_chinese_tokens_per_second=max_chinese_tokens_per_second)
+                                max_chinese_tokens_per_second=max_chinese_tokens_per_second,
+                                vad_model_path=vad_model_path, vad_device=vad_device, http_port=http_port)
         configure_logging()
         asyncio.run(serve(backend, options, serving, decode))
     except ValueError as exc:

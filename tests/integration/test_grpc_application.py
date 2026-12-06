@@ -6,8 +6,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from aiohttp import ClientSession
 import grpc
 
+from qwen_asr.servicer.models_http import ModelsHTTPServer
+from qwen_asr.servicer.server import GRPCServer
 from qwen_asr.application import serve
 from qwen_asr.configs import BackendName, EngineOptions, ServingConfig
 from qwen_asr.engines.base import GenerationChunk
@@ -49,6 +52,24 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def use_ephemeral_grpc_port(on_bind):
+    start = GRPCServer.start
+
+    async def start_ephemeral(server):
+        bind = server.server.add_insecure_port
+
+        def bind_ephemeral(address):
+            host, _, _ = address.rpartition(':')
+            port = bind(f'{host}:0')
+            on_bind(port)
+            return port
+
+        with patch.object(server.server, 'add_insecure_port', bind_ephemeral):
+            await start(server)
+
+    return patch.object(GRPCServer, 'start', start_ephemeral)
+
+
 async def requests(audio=b'\0\0' * 16000, rate=16000, language='zh', interim=True):
     yield StreamingRecognizeRequest(streaming_config=StreamingRecognitionConfig(
         config=RecognitionConfig(encoding=RecognitionConfig.LINEAR16,
@@ -79,9 +100,31 @@ class GRPCApplicationTest(unittest.IsolatedAsyncioTestCase):
         item.start()
         self.addCleanup(item.stop)
         self.patches.append(item)
-        self.port = free_port()
+        # 由监听器分配测试端口，避免在异步启动期间被其他进程抢占。
+        ready = asyncio.get_running_loop().create_future()
+        grpc_port = use_ephemeral_grpc_port(lambda port: setattr(self, 'port', port))
+        grpc_port.start()
+        self.addCleanup(grpc_port.stop)
+        start_http = ModelsHTTPServer.start
+
+        async def start_http_ephemeral(server, _port):
+            self.http_port = await start_http(server, 0)
+            ready.set_result(None)
+
+        item = patch.object(ModelsHTTPServer, 'start', start_http_ephemeral)
+        item.start()
+        self.addCleanup(item.stop)
         self.task = asyncio.create_task(serve(BackendName.CUDA, EngineOptions('/model'),
-                                              ServingConfig(port=self.port, shutdown_grace=.05, request_timeout=.2)))
+                                              ServingConfig(shutdown_grace=.05, request_timeout=.2)))
+        try:
+            done, _ = await asyncio.wait((self.task, ready), timeout=5, return_when=asyncio.FIRST_COMPLETED)
+            if self.task in done:
+                await self.task
+            self.assertIn(ready, done, 'gRPC application startup timed out')
+        except BaseException:
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
+            raise
         self.channel = grpc.aio.insecure_channel(f'127.0.0.1:{self.port}')
         await asyncio.wait_for(self.channel.channel_ready(), 5)
         self.engine.cancelled.clear()  # 前端预热已完成；后续断言只观察本次 RPC。
@@ -101,6 +144,22 @@ class GRPCApplicationTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.engine.closed)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', self.port))
+        with self.assertRaises(OSError):
+            await asyncio.open_connection('127.0.0.1', self.http_port)
+
+    async def test_http_lists_only_ready_pipelines(self):
+        base = f'http://127.0.0.1:{self.http_port}'
+        async with ClientSession() as client:
+            async with client.get(f'{base}/v1/models') as response:
+                self.assertEqual(response.status, 200)
+                document = await response.json()
+            async with client.post(f'{base}/v1/models') as response:
+                self.assertEqual(response.status, 405)
+        self.assertEqual(document["object"], "list")
+        self.assertEqual([model["id"] for model in document["data"]], ["qwen3-asr-energy"])
+        model = document["data"][0]
+        self.assertEqual((model["object"], model["owned_by"]), ("model", "qwen-asr"))
+        self.assertIsInstance(model["created"], int)
 
     async def test_real_transport_preserves_incremental_and_final_results(self):
         results = [r async for r in self.stub.StreamingRecognize(requests(), timeout=2)]
@@ -162,9 +221,30 @@ class GRPCApplicationTest(unittest.IsolatedAsyncioTestCase):
 
 class StartupFailureTest(unittest.IsolatedAsyncioTestCase):
     async def test_server_start_failure_closes_engine_and_restores_process_state(self):
+        from unittest.mock import AsyncMock
+        start_error = patch.object(GRPCServer, 'start', new_callable=AsyncMock,
+                                   side_effect=RuntimeError('port conflict'))
+        await self.assert_startup_rolls_back(ServingConfig(), start_error, 'port conflict')
+
+    async def test_http_bind_failure_releases_grpc_port(self):
+        grpc_ports = []
+        with socket.socket() as occupied:
+            occupied.bind(('127.0.0.1', 0))
+            occupied.listen()
+            port = occupied.getsockname()[1]
+            await self.assert_startup_rolls_back(
+                ServingConfig(port=free_port(), http_port=port),
+                use_ephemeral_grpc_port(grpc_ports.append),
+                f'Cannot bind models HTTP port {port}',
+            )
+        self.assertEqual(len(grpc_ports), 1)
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', grpc_ports[0]))
+
+    async def assert_startup_rolls_back(self, serving, start_patch, error):
         import os
         import signal
-        from unittest.mock import AsyncMock
+        from dataclasses import replace
         engine = FakeEngine()
         processor = SimpleNamespace(from_pretrained=Mock(return_value=Mock()))
         previous_signal = signal.getsignal(signal.SIGTERM)
@@ -174,11 +254,10 @@ class StartupFailureTest(unittest.IsolatedAsyncioTestCase):
              patch('qwen_asr.backends.vllm_plugin.register_qwen_asr'), \
              patch('qwen_asr.application.import_module', return_value=SimpleNamespace(Qwen3ASRProcessor=processor)), \
              patch('qwen_asr.engines.vllm.engine.VLLMEngine.load', return_value=engine), \
-             patch('qwen_asr.servicer.server.GRPCServer.start', new_callable=AsyncMock,
-                   side_effect=RuntimeError('port conflict')):
-            with self.assertRaisesRegex(RuntimeError, 'port conflict'):
+             start_patch:
+            with self.assertRaisesRegex(RuntimeError, error):
                 await serve(BackendName.CUDA, EngineOptions('/model'),
-                            ServingConfig(port=free_port(), max_chinese_tokens_per_second=0))
+                            replace(serving, max_chinese_tokens_per_second=0))
             self.assertEqual(os.environ['QWEN_ASR_BACKEND'], 'cpu')
         self.assertTrue(engine.closed)
         self.assertEqual(signal.getsignal(signal.SIGTERM), previous_signal)
