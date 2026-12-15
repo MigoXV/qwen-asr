@@ -1,16 +1,17 @@
-"""单条 Connect 的音频时间轴、VAD 生命周期及分段转写。"""
+"""单条实时连接的音频时间轴、VAD 生命周期及分段转写。"""
 import asyncio
 from contextlib import AsyncExitStack, aclosing
 from dataclasses import dataclass
 import logging
 from uuid import uuid4
 
+from qwen_asr.inferencers.soft_prompt import select_prompt
 from qwen_asr.vad.protocol import EngineError, UnavailableError
-from . import codec, settings
+from qwen_asr.vad.segments import MAX_SECONDS, SpeechBuffer
+from . import settings
 
 logger = logging.getLogger(__name__)
 TRANSCRIPT = "conversation.item.input_audio_transcription."
-MAX_SECONDS = 20
 MAX_MANUAL_BYTES = 4 * 1024 * 1024
 
 
@@ -33,28 +34,31 @@ class Job:
     rate: int
     language: str
     prompt: str
+    soft_prompt: str | None = None
 
 
 class RealtimeSession:
-    def __init__(self, vad, pipeline, capacity, config, models, write):
-        self.vad = vad
-        self.pipeline = pipeline
-        self.capacity = capacity
-        self.config = config
-        self.models = models
+    def __init__(self, resources, write, *, allow_soft_prompt=False):
+        self.vad = resources.vad
+        self.pipeline = resources.pipeline
+        self.capacity = resources.capacity
+        self.config = resources.config
+        self.vad_detector = resources.vad_detector
         self.write = write
         self.settings = settings.defaults(identifier("sess"))
         self.configured = False
+        self.allow_soft_prompt = allow_soft_prompt
+        self.soft_prompt_names = resources.soft_prompt_names
+        self.soft_prompt = None
+        self.text_prompt = ""
         self.write_lock = asyncio.Lock()
         self.jobs = asyncio.Queue(maxsize=2)
         self.stack = AsyncExitStack()
-        self.feed = None
+        self.speech = None
         self.previous = None
         self.pending = set()
         self.active = None
         self.epoch_seconds = 0.
-        self.position = 0
-        self.base = 0
         self.pcm = bytearray()
         self.committed_through = 0
 
@@ -66,11 +70,15 @@ class RealtimeSession:
     def rate(self):
         return self.inputs["format"]["rate"]
 
+    @property
+    def position(self):
+        return self.speech.position if self.speech else len(self.pcm) // 2
+
     def ms(self, index):
         return round(1000 * (self.epoch_seconds + index / self.rate))
 
     async def emit(self, kind, **fields):
-        message = codec.encode_server_event(dict(type=kind, event_id=identifier("event"), **fields))
+        message = dict(type=kind, event_id=identifier("event"), **fields)
         async with self.write_lock:
             await self.write(message)
 
@@ -107,20 +115,27 @@ class RealtimeSession:
             await self.stack.aclose()
 
     async def read(self, requests):
-        async for message in requests:
-            event = {}
+        async for event in requests:
             try:
-                event = codec.decode_client_event(message)
                 kind = event["type"]
                 if kind == "session.update":
-                    updated = settings.update(self.settings, event.get("session"), self.models)
-                    if self.position or self.epoch_seconds:
-                        model = updated["audio"]["input"]["transcription"]["model"]
-                        if model != self.inputs["transcription"]["model"]:
-                            raise settings.ConfigurationError(settings.MODEL_FIELD)
+                    updated = settings.update(self.settings, event.get("session"))
+                    prompt = updated["audio"]["input"]["transcription"].get("prompt") or ""
+                    key = None
+                    if self.allow_soft_prompt:
+                        first, _, remainder = prompt.partition("\n")
+                        try:
+                            key = select_prompt(first, self.soft_prompt_names)
+                        except ValueError as exc:
+                            raise settings.ConfigurationError(settings.PROMPT_FIELD, str(exc)) from exc
+                        if key is not None:
+                            prompt = remainder
                     if self.position and updated != self.settings:
                         raise settings.ConfigurationError("session.audio.input")
+                    if not self.configured or key != self.soft_prompt:
+                        logger.info("Realtime session_id=%s soft_prompt=%r", updated["id"], key)
                     self.settings = updated
+                    self.soft_prompt, self.text_prompt = key, prompt
                     self.configured = True
                     await self.emit("session.updated", session=self.settings)
                 elif not self.configured:
@@ -145,9 +160,8 @@ class RealtimeSession:
 
     async def reset_buffer(self):
         await self.stack.aclose()
-        self.feed = None
         self.epoch_seconds += self.position / self.rate
-        self.position = self.base = 0
+        self.speech = None
         self.pcm.clear()
         self.committed_through = 0
         self.active = None
@@ -159,18 +173,18 @@ class RealtimeSession:
             if len(self.pcm) + len(pcm) > MAX_MANUAL_BYTES:
                 raise ValueError("Manual audio buffer is full; commit or clear before appending")
             self.pcm.extend(pcm)
-            self.position += len(pcm) // 2
             return
-        if self.feed is None:
-            detector = self.models[self.inputs["transcription"]["model"]]
-            self.feed = await self.stack.enter_async_context(self.vad.stream(detector))
-        # 限制每次 IPC 的音频时长，大包和实时小包产生同样的边界。
-        step = self.rate // 5
-        for offset in range(0, len(pcm), step):
-            chunk = pcm[offset:offset + step]
-            self.pcm.extend(chunk)
-            self.position += len(chunk) // 2
-            await self.boundaries(await self.feed(chunk, self.rate))
+        if self.speech is None:
+            feed = await self.stack.enter_async_context(self.vad.stream(self.vad_detector))
+            self.speech = SpeechBuffer(feed, self.rate)
+        async for boundary in self.speech.append(pcm):
+            await self.boundary(boundary)
+
+    async def boundary(self, boundary):
+        if boundary.pcm is None:
+            await self.start_segment(boundary.sample)
+        else:
+            await self.stop_segment(boundary.sample, boundary.pcm)
 
     async def start_segment(self, sample):
         seg = Segment(identifier("item"), identifier("vturn"), identifier("pseg"), sample)
@@ -179,7 +193,7 @@ class RealtimeSession:
         await self.emit("x_aha.vad.physical_speech_started", item_id=seg.item, vad_turn_id=seg.turn,
                         physical_segment_id=seg.physical, audio_start_ms=self.ms(sample))
 
-    async def stop_segment(self, sample):
+    async def stop_segment(self, sample, pcm):
         seg = self.active
         times = dict(audio_start_ms=self.ms(seg.start), audio_end_ms=self.ms(sample))
         await self.emit("x_aha.vad.physical_speech_stopped", item_id=seg.item, vad_turn_id=seg.turn,
@@ -187,37 +201,18 @@ class RealtimeSession:
         await self.emit("x_aha.vad.turn_completed", item_id=seg.item, vad_turn_id=seg.turn,
                         physical_segment_ids=[seg.physical], **times)
         await self.emit("input_audio_buffer.speech_stopped", item_id=seg.item, audio_end_ms=self.ms(sample))
-        begin = (seg.start - self.base) * 2
-        end = (sample - self.base) * 2
-        pcm = bytes(self.pcm[begin:end])
         await self.submit(seg.item, pcm)
         self.active = None
         self.committed_through = self.position
-
-    async def boundaries(self, events):
-        for start, end, watermark in events:
-            if start >= 0:
-                await self.start_segment(round(start * self.rate))
-            confirmed = round(watermark * self.rate)
-            stop = round(end * self.rate) if end >= 0 else confirmed
-            while self.active and stop > self.active.start + MAX_SECONDS * self.rate:
-                cut = self.active.start + MAX_SECONDS * self.rate
-                await self.stop_segment(cut)
-                await self.start_segment(cut)
-            if end >= 0 and self.active:
-                await self.stop_segment(stop)
-            discard = confirmed if self.active is None else min(confirmed, self.active.start)
-            if discard > self.base:
-                del self.pcm[:(discard - self.base) * 2]
-                self.base = discard
 
     async def commit(self, event_id, implicit=False):
         if self.position == 0:
             await self.error("input_audio_buffer_commit_empty", "Audio buffer is empty", event_id)
             return
-        if self.feed:
+        if self.speech:
             previous = self.previous
-            await self.boundaries(await self.feed(b"", self.rate, True))
+            for boundary in await self.speech.finish():
+                await self.boundary(boundary)
             if self.previous == previous and not implicit:
                 if self.committed_through == self.position:
                     await self.error("input_audio_buffer_commit_empty", "Audio already committed", event_id)
@@ -237,7 +232,7 @@ class RealtimeSession:
         self.previous = item
         options = self.inputs["transcription"]
         await self.jobs.put(Job(item, pcm, self.rate, options.get("language") or "",
-                                options.get("prompt") or self.config.context))
+                                self.text_prompt or self.config.context, self.soft_prompt))
 
     async def failed(self, item, code, message):
         await self.emit(TRANSCRIPT + "failed", content_index=0, item_id=item,
@@ -273,7 +268,8 @@ class RealtimeSession:
                 continue
             final = None
             stream = self.pipeline.infer(audio_bytes=chunk, sample_rate=job.rate, language_code=job.language,
-                                         interim_results=True, context=job.prompt)
+                                         interim_results=True, context=job.prompt,
+                                         **({"soft_prompt": job.soft_prompt} if job.soft_prompt is not None else {}))
             async with aclosing(stream):
                 async for text, delta, done in stream:
                     if done:

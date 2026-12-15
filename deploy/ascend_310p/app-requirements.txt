@@ -1,5 +1,6 @@
-# 310P 固定运行栈由脚本安装。下列依赖用于 HTTP 模型列表和 VAD。
+# 310P 固定运行栈由脚本安装。下列依赖用于 HTTP、音频解码和 VAD。
 aiohttp==3.14.5
+av==17.1.0
 kaldiio==2.18.1
 kaldi-native-fbank==1.23.3
 pyzmq>=25,<28

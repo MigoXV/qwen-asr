@@ -27,12 +27,17 @@ class CLIConfigurationTest(unittest.TestCase):
                          (BackendName.CUDA, "/model", 8, 50052))
         self.assertEqual(serving.models_port, 50053)
 
-    def test_models_http_port_cli_overrides_environment(self):
+    def test_http_configuration(self):
         with patch.object(cli, "serve", new_callable=AsyncMock) as serve, patch.object(cli, "configure_logging"):
             result = CliRunner().invoke(cli.app, ["serve", "--http-port", "8001"], env={
-                "QWEN_ASR_BACKEND": "cuda", "QWEN_ASR_MODEL": "/model", "QWEN_ASR_HTTP_PORT": "8000"})
+                "QWEN_ASR_BACKEND": "cuda", "QWEN_ASR_MODEL": "/model", "QWEN_ASR_HTTP_PORT": "8000",
+                "QWEN_ASR_HTTP_REQUEST_TIMEOUT": "1234"})
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(serve.call_args.args[2].models_port, 8001)
+        self.assertEqual(serve.call_args.args[2].http_request_timeout, 1234)
+        for value in (0, float("nan"), float("inf")):
+            with self.assertRaisesRegex(ValueError, "http_request_timeout"):
+                ServingConfig(http_request_timeout=value)
         for kwargs in ({"port": 65535}, {"http_port": 50051}, {"http_port": 0}):
             with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, "http-port"):
                 ServingConfig(**kwargs)
@@ -44,6 +49,19 @@ class CLIConfigurationTest(unittest.TestCase):
                     ["serve", "--backend", name, "--model", "/model", "--triton-decode"])
                 self.assertNotEqual(result.exit_code, 0)
                 serve.assert_not_called()
+
+    def test_soft_prompt_file_cli_and_environment(self):
+        env = {"QWEN_ASR_BACKEND": "cuda", "QWEN_ASR_MODEL": "/model",
+               "QWEN_ASR_SOFT_PROMPT_FILE": "/env.safetensors"}
+        for args, expected in (([], "/env.safetensors"),
+                               (["--soft-prompt-file", "/cli.safetensors"], "/cli.safetensors")):
+            with patch.object(cli, "serve", new_callable=AsyncMock) as serve:
+                result = CliRunner().invoke(cli.app, ["serve", *args], env=env)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(serve.call_args.args[2].soft_prompt_file, expected)
+        with self.assertRaisesRegex(ValueError, "CUDA"):
+            resolve_configuration(BackendName.CPU, EngineOptions("/model"),
+                                  ServingConfig(soft_prompt_file="/env.safetensors"))
 
     def test_chinese_token_rate_default_environment_override_and_disable(self):
         for args, env, expected in (

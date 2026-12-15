@@ -3,6 +3,7 @@ from copy import deepcopy
 from ..model_catalog import DEFAULT_MODEL
 
 MODEL_FIELD = "session.audio.input.transcription.model"
+PROMPT_FIELD = "session.audio.input.transcription.prompt"
 
 
 class ConfigurationError(ValueError):
@@ -35,7 +36,7 @@ def defaults(identifier):
                                 "transcription": {"model": DEFAULT_MODEL}}}}
 
 
-def update(current, patch, models):
+def update(current, patch):
     fields(patch, ("type", "audio"), "session")
     if patch.get("type", "transcription") != "transcription":
         raise ConfigurationError("session.type")
@@ -47,7 +48,7 @@ def update(current, patch, models):
     if "format" in inputs:
         fmt = fields(inputs["format"], ("type", "rate"), "session.audio.input.format")
         fmt = target["format"] | fmt
-        if fmt["type"] != "audio/pcm" or fmt["rate"] not in (16000, 24000):
+        if fmt["type"] != "audio/pcm" or not isinstance(fmt["rate"], int) or fmt["rate"] not in (16000, 24000):
             raise ConfigurationError("session.audio.input.format")
         target["format"] = fmt
     if "turn_detection" in inputs:
@@ -67,7 +68,10 @@ def update(current, patch, models):
         transcription = fields(inputs["transcription"], ("model", "language", "prompt"),
                                "session.audio.input.transcription")
         model = transcription.get("model", target["transcription"]["model"])
-        if model not in models:
+        for key in ("language", "prompt"):
+            if transcription.get(key) is not None and not isinstance(transcription[key], str):
+                raise ConfigurationError(f"session.audio.input.transcription.{key}")
+        if model != DEFAULT_MODEL:
             raise ModelNotFound(model)
         target["transcription"].update(transcription)
     return updated

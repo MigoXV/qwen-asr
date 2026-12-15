@@ -28,6 +28,24 @@
             "envFile": "${workspaceFolder}/.env"
         },
         {
+            "name": "Qwen ASR: NVIDIA CUDA (vLLM eager + FireRed VAD)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "qwen_asr.commands.app",
+            "args": [
+                "serve",
+                "--backend",
+                "cuda",
+                "--enforce-eager",
+                "--vad-model-path",
+                "/workspace/model-bin/MigoXV/firered-vad-stream",
+                "--vad-device",
+                "cuda:0"
+            ],
+            "console": "integratedTerminal",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
             "name": "Qwen ASR: ascend-910b",
             "type": "debugpy",
             "request": "launch",

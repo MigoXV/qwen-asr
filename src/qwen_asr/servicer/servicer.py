@@ -9,6 +9,7 @@ import grpc
 
 from google.protobuf.duration_pb2 import Duration
 from qwen_asr.inferencers.pipeline import ASRPipeline
+from qwen_asr.inferencers.soft_prompt import select_prompt
 from qwen_asr.servicer.capacity import RequestCapacity
 from qwen_asr.engines.errors import EngineCapacityExceeded, EngineUnavailable
 from qwen_asr.inferencers.errors import ASROutputLimitExceeded
@@ -39,14 +40,16 @@ class ASRServicer(UxSpeechServicer):
         default_context: str = "",
         max_concurrent_requests: int = 32,
         request_timeout: float = 180,
+        *, capacity: RequestCapacity | None = None, soft_prompt_names: frozenset[str] = frozenset(),
     ) -> None:
         super().__init__()
         self.default_context = default_context
+        self.soft_prompt_names = soft_prompt_names
         self.inferencer = inferencer
         if max_concurrent_requests < 1:
             raise ValueError("max_concurrent_requests must be positive")
-        self.max_concurrent_requests = max_concurrent_requests
-        self.capacity = RequestCapacity(max_concurrent_requests)
+        self.capacity = capacity or RequestCapacity(max_concurrent_requests)
+        self.max_concurrent_requests = self.capacity.limit
         if request_timeout <= 0:
             raise ValueError("request_timeout must be positive")
         self.request_timeout = request_timeout
@@ -124,16 +127,22 @@ class ASRServicer(UxSpeechServicer):
         if streaming_config is None:
             return
 
+        hotwords = streaming_config.config.hotwords
+        try:
+            soft_prompt = select_prompt(hotwords[0], self.soft_prompt_names) if hotwords else None
+        except ValueError as exc:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+            return
+        logger.info("UxSpeech StreamingRecognize soft_prompt=%r", soft_prompt)
+        request_context = self._resolve_context(
+            self.default_context, hotwords[1:] if soft_prompt is not None else hotwords,
+        )
         audio_bytes = await self._load_audio_content(
             request_iterator=request_iterator,
             context=context,
         )
         if audio_bytes is None:
             return
-        request_context = self._resolve_context(
-            default_context=self.default_context,
-            hotwords=streaming_config.config.hotwords,
-        )
         try:
             stream = self.inferencer.infer(
                 audio_bytes=audio_bytes,
@@ -141,6 +150,7 @@ class ASRServicer(UxSpeechServicer):
                 language_code=streaming_config.config.language_code,
                 interim_results=streaming_config.interim_results,
                 context=request_context,
+                **({"soft_prompt": soft_prompt} if soft_prompt is not None else {}),
             )
             async with aclosing(stream):
                 async for transcript, delta, is_final in stream:

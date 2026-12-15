@@ -69,6 +69,10 @@ class ServingConfig:
     vad_model_path: str | None = None
     vad_device: str = "cpu"
     http_port: int | None = None
+    http_request_timeout: float = 10800
+    http_certfile: str | None = None
+    http_keyfile: str | None = None
+    soft_prompt_file: str | None = None
 
     @property
     def models_port(self) -> int:
@@ -92,6 +96,8 @@ class ServingConfig:
             raise ValueError("http-port must be between 1 and 65535; specify it when port is 65535")
         if self.models_port == self.port:
             raise ValueError("http-port must be different from the gRPC port")
+        if bool(self.http_certfile) != bool(self.http_keyfile):
+            raise ValueError("http-certfile and http-keyfile must be configured together")
         if self.max_inflight is not None and (isinstance(self.max_inflight, bool) or
                 not isinstance(self.max_inflight, int) or self.max_inflight < 1):
             raise ValueError("max_inflight must be positive")
@@ -99,5 +105,7 @@ class ServingConfig:
             raise ValueError("preprocess_threads must be positive")
         if not math.isfinite(self.request_timeout) or self.request_timeout <= 0:
             raise ValueError("request_timeout must be positive and finite")
+        if not math.isfinite(self.http_request_timeout) or self.http_request_timeout <= 0:
+            raise ValueError("http_request_timeout must be positive and finite")
         if not math.isfinite(self.shutdown_grace) or self.shutdown_grace < 0:
             raise ValueError("shutdown_grace must be nonnegative and finite")

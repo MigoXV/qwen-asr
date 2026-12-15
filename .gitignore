@@ -1,5 +1,6 @@
 # ---> Python
 
+.samaya/
 data-bin/
 model-bin/
 outputs/

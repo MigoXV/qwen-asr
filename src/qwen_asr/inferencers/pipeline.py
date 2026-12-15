@@ -38,9 +38,10 @@ class ASRPipeline:
         language_code: str,
         interim_results: bool,
         context: str = "",
+        soft_prompt: str | None = None,
     ) -> AsyncIterator[ASRResult]:
         """解码音频字节并流式返回转写结果。"""
-        args = (audio_bytes, sample_rate, context, language_code)
+        args = (audio_bytes, sample_rate, context, language_code, soft_prompt)
         # CUDA 实测该范围的热准备 P95 < 0.2 ms；冷准备与大输入仍走有界线程池。
         inline = (self._warmed and len(audio_bytes) <= self.inline_audio_bytes
                   and len(context or "") <= 4096 and len(language_code or "") <= 64)
@@ -61,9 +62,10 @@ class ASRPipeline:
         # 最后返回完整转写并标记结束
         yield transcript_parser.transcript, "", True
 
-    def _prepare(self, audio_bytes: bytes, sample_rate: int, context: str, language: str):
+    def _prepare(self, audio_bytes: bytes, sample_rate: int, context: str, language: str, soft_prompt: str | None = None):
         # 一次 CPU 提交完成解码与任务适配，避免连续两次线程切换拆散到达批次。
         audio = decode_audio(audio_bytes, sample_rate)
-        logger.info("Received audio content: %d bytes (≈%.1fs at %dHz), language=%s",
+        logger.debug("Received audio content: %d bytes (≈%.1fs at %dHz), language=%s",
                     len(audio_bytes), len(audio) / sample_rate, sample_rate, language)
-        return self.inferencer.prepare(audio, sample_rate, context, language)
+        return self.inferencer.prepare(audio, sample_rate, context, language,
+                                       **({"soft_prompt": soft_prompt} if soft_prompt is not None else {}))

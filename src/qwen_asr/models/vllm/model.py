@@ -102,8 +102,10 @@ class Qwen3ASRForConditionalGeneration(
     def get_placeholder_str(cls, modality: str, i: int) -> str | None:
         if modality.startswith("audio"):
             return "<|audio_start|><|audio_pad|><|audio_end|>"
+        if modality == "soft_prompt":
+            return None
 
-        raise ValueError("Only audio modality is supported")
+        raise ValueError(f"Unsupported modality: {modality}")
 
     def __init__(self, *, vllm_config: VllmConfig, prefix: str = ""):
         super().__init__()
@@ -176,6 +178,8 @@ class Qwen3ASRForConditionalGeneration(
                 mm_input_by_modality["audio"] = self._parse_and_validate_audio_input(
                     **kwargs
                 )
+            elif input_key == "soft_prompt_embeds":
+                mm_input_by_modality["soft_prompt"] = kwargs[input_key]
         return mm_input_by_modality
 
     def _process_audio_input(
@@ -231,6 +235,8 @@ class Qwen3ASRForConditionalGeneration(
             if modality == "audio":
                 audio_embeddings = self._process_audio_input(multimodal_input)
                 multimodal_embeddings += tuple(audio_embeddings)
+            elif modality == "soft_prompt":
+                multimodal_embeddings += tuple(multimodal_input)
         return multimodal_embeddings
 
     def embed_input_ids(
@@ -316,6 +322,9 @@ class Qwen3ASRForConditionalGeneration(
         st = 0
 
         for mm_feature in sorted(mm_features, key=lambda f: f.mm_position.offset):
+            if mm_feature.modality == "soft_prompt":
+                # 前缀向量使用与文本相同的线性位置。
+                continue
             offset = mm_feature.mm_position.offset
 
             # Get audio feature length from mm_feature data

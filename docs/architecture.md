@@ -7,7 +7,7 @@ src/qwen_asr/
 ├── commands/app.py       # Typer 参数、环境变量和日志入口
 ├── application.py        # 配置解析、组件组装、就绪、监督与关闭
 ├── configs.py            # 公共类型化配置
-├── servicer/             # gRPC 转写、HTTP 模型发现、RPC 容量和状态映射
+├── servicer/             # gRPC、HTTP、WebSocket 传输与共享配额
 ├── vad/                  # 连续转写 VAD 进程、异步客户端及两种检测器
 ├── inferencers/          # 音频、语言、提示词、预处理与流式文本解析
 ├── engines/              # 公共异步生成契约与 vLLM 适配
@@ -27,8 +27,8 @@ src/qwen_asr/
 
 协议源码位于仓库根目录的 `protos/`。
 
-启动链路：`CLI → Application → Backend 选择与配置 → 组件组装 → 预热 → gRPC 监听`。
-请求链路：`gRPC → ASRPipeline → VLLMInferencer → VLLMEngine → vLLM`。
+启动时按 `CLI → Application → Backend 选择与配置 → 组件组装 → 预热 → gRPC 和 HTTP 监听` 的顺序执行。
+各入口的音频段均经过 `ASRPipeline → VLLMInferencer → VLLMEngine → vLLM`。
 
 `backends` 决定平台使用什么组件、默认配置和优化；`engines` 封装共同的生成、abort、故障通知与关闭机制。
 Backend 在启动时参与组装，不额外包在每个请求外层。
@@ -54,8 +54,11 @@ Worker 和 kernel 校验实际工具链、设备、模型、形状和图缓冲�
 
 ## 请求与生命周期
 
-传输层持有 protobuf 与 gRPC context；Pipeline 使用普通 Python/NumPy 数据，统一维护音频规则、提示词和结果解析；vLLM 拥有设备张量、Engine Core、Worker 和调度。
-连续转写由 `servicer/realtime/` 管理会话时间轴、PCM 缓冲、段队列及事件。VAD 子进程通过实例私有的 ZeroMQ IPC 接收原始 PCM，以会话 ID、序号及 worker generation 关联请求。每条会话按序提交，FireRed 按特征和缓存形状合批。已闭合音频段进入同一 ASRPipeline。收音和识别并行，两项 RPC 共享 ASR 容量。
+Application 创建一份 `ServiceResources`，为 gRPC、HTTP 和 WebSocket 提供同一 Pipeline、模型目录、VAD 客户端、推理和实时会话配额。传输层分别处理 protobuf、multipart、JSON、SSE 和 WebSocket。Pipeline 使用普通 Python/NumPy 数据，统一维护单段音频规则、提示词和结果解析。vLLM 拥有设备张量、Engine Core、Worker 和调度。
+
+`servicer/http/` 将文件、Chat 和 Responses 请求归一为一段录音与上下文。`inferencers/recording.py` 在现有预处理池内用 PyAV 分帧解码，按实际采样数检查时长。长录音的 PCM 存入临时文件，通过 `vad/segments.py` 按语音边界切分。HTTP 整个请求占用一个推理名额，逐段复用，不为各段重复申请。
+
+gRPC 与 WebSocket 复用 `servicer/realtime/` 的会话时间轴、PCM 缓冲、段队列及事件。收音和识别并行，每个已提交的识别任务使用共享推理配额。VAD 子进程通过实例私有的 ZeroMQ IPC 接收原始 PCM，以会话 ID、序号及 worker generation 关联请求。每条会话按序提交，FireRed 按特征和缓存形状合批。
 
 Engine 的增量事件保留文本及真实 token ID。Inferencer 的请求准备结果分开保存引擎输入、音频采样信息和指定语言；中文正文预算在 ASR 层按原始 token 计数，超限关闭生成流并抛出领域错误，gRPC 仅负责状态映射。
 

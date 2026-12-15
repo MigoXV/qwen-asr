@@ -7,8 +7,8 @@ import numpy as np
 from qwen_asr.configs import ServingConfig
 from qwen_asr.protos.aha_grpc.v1 import aha_realtime_pb2 as pb
 from qwen_asr.protos.aha_grpc.v1.aha_realtime_pb2_grpc import AhaRealtimeStub, add_AhaRealtimeServicer_to_server
-from qwen_asr.servicer.capacity import RequestCapacity
-from qwen_asr.servicer.model_catalog import DEFAULT_MODEL, model_catalog
+from qwen_asr.servicer.resources import ServiceResources
+from qwen_asr.servicer.model_catalog import DEFAULT_MODEL
 from qwen_asr.servicer.realtime.codec import _encode_message, _decode_message
 from qwen_asr.servicer.realtime.service import RealtimeServicer
 from qwen_asr.vad.engine import VadEngine
@@ -21,10 +21,11 @@ class RealtimeTransportTest(unittest.IsolatedAsyncioTestCase):
         await self.vad.start()
         self.addAsyncCleanup(self.vad.aclose)
         self.sizes = []
-        self.config = ServingConfig()
+        self.config = ServingConfig(max_inflight=1)
         server = grpc.aio.server()
-        self.capacity = RequestCapacity(1)
-        service = RealtimeServicer(self.vad, self, self.capacity, self.config, model_catalog(self.vad.detectors))
+        resources = ServiceResources(self, self.config, self.vad)
+        self.capacity = resources.capacity
+        service = RealtimeServicer(resources)
         add_AhaRealtimeServicer_to_server(service, server)
         port = server.add_insecure_port('127.0.0.1:0')
         await server.start()
@@ -160,7 +161,7 @@ class RealtimeTransportTest(unittest.IsolatedAsyncioTestCase):
         failed = [e for e in events if e["type"].endswith("transcription.failed")]
         self.assertEqual([e["item_id"] for e in failed], [started["item_id"]])
 
-    async def test_default_and_partial_updates_preserve_energy(self):
+    async def test_default_and_partial_updates_preserve_model(self):
         await self.send("session.update", session={"type": "transcription"})
         event = await self.read()
         self.assertEqual(event["type"], "session.updated")
@@ -172,7 +173,7 @@ class RealtimeTransportTest(unittest.IsolatedAsyncioTestCase):
         await self.drain()
 
     async def test_unknown_names_report_error_and_accept_correction(self):
-        for model in ("", "default-audio", "qwen3-asr-firered", "qwen3-asr-EnERgY"):
+        for model in ("", "default-audio", "qwen3-asr-firered", "qwen3-asr-energy"):
             await self.send("session.update", event_id="model-test", session={"type": "transcription", "audio": {
                 "input": {"transcription": {"model": model}}}})
             error = (await self.read())["error"]

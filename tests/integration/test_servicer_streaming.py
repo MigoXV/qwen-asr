@@ -81,6 +81,38 @@ def make_servicer_with_context(model, system_context: str):
 
 
 class ASRServicerStreamingTest(unittest.IsolatedAsyncioTestCase):
+    async def test_soft_prompt_uses_first_hotword_and_validates_before_audio(self):
+        calls = []
+
+        class Pipeline:
+            async def infer(self, **kwargs):
+                calls.append(kwargs)
+                yield "你好", "", True
+
+        servicer = ASRServicer(inferencer=Pipeline(), default_context="默认",
+                              soft_prompt_names=frozenset({"names"}))
+        for invalid in ("<soft-prompt missing>", "<soft-prompt>"):
+            with self.assertRaises(FakeAbortError) as error:
+                await collect_responses(servicer.StreamingRecognize(
+                    make_requests("zh", hotwords=[invalid]), FakeContext(),
+                ))
+            self.assertEqual(error.exception.code, grpc.StatusCode.INVALID_ARGUMENT)
+            self.assertIn("soft prompt" if "missing" in invalid else "<soft-prompt KEY>",
+                          error.exception.details)
+
+        with self.assertLogs("qwen_asr.servicer.servicer", level="INFO") as logs:
+            for hotwords in (["<soft-prompt names>", "foo", "bar"], ["foo", "<soft-prompt names>"],
+                             ["<soft-prompt names>"]):
+                responses = await collect_responses(servicer.StreamingRecognize(
+                    make_requests("zh", audio_bytes=b"\x10\x00", hotwords=hotwords), FakeContext(),
+                ))
+                self.assertEqual(collect_transcripts(responses), ["你好"])
+        self.assertEqual([call["context"] for call in calls], ["foo bar", "foo <soft-prompt names>", "默认"])
+        self.assertEqual([call.get("soft_prompt") for call in calls], ["names", None, "names"])
+        self.assertEqual([record.getMessage() for record in logs.records], [
+            f"UxSpeech StreamingRecognize soft_prompt={key!r}" for key in ("names", None, "names")
+        ])
+
     async def test_interim_and_final_results_follow_stream_events(self):
         scripts = {
             "|Chinese": [("你", False), ("你好", True)],

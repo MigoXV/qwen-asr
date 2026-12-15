@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 from aiohttp import ClientSession
 import grpc
 
-from qwen_asr.servicer.models_http import ModelsHTTPServer
+from qwen_asr.servicer.http.server import HTTPServer
 from qwen_asr.servicer.server import GRPCServer
 from qwen_asr.application import serve
 from qwen_asr.configs import BackendName, EngineOptions, ServingConfig
@@ -105,13 +105,13 @@ class GRPCApplicationTest(unittest.IsolatedAsyncioTestCase):
         grpc_port = use_ephemeral_grpc_port(lambda port: setattr(self, 'port', port))
         grpc_port.start()
         self.addCleanup(grpc_port.stop)
-        start_http = ModelsHTTPServer.start
+        start_http = HTTPServer.start
 
         async def start_http_ephemeral(server, _port):
             self.http_port = await start_http(server, 0)
             ready.set_result(None)
 
-        item = patch.object(ModelsHTTPServer, 'start', start_http_ephemeral)
+        item = patch.object(HTTPServer, 'start', start_http_ephemeral)
         item.start()
         self.addCleanup(item.stop)
         self.task = asyncio.create_task(serve(BackendName.CUDA, EngineOptions('/model'),
@@ -156,7 +156,7 @@ class GRPCApplicationTest(unittest.IsolatedAsyncioTestCase):
             async with client.post(f'{base}/v1/models') as response:
                 self.assertEqual(response.status, 405)
         self.assertEqual(document["object"], "list")
-        self.assertEqual([model["id"] for model in document["data"]], ["qwen3-asr-energy"])
+        self.assertEqual([model["id"] for model in document["data"]], ["qwen3-asr"])
         model = document["data"][0]
         self.assertEqual((model["object"], model["owned_by"]), ("model", "qwen-asr"))
         self.assertIsInstance(model["created"], int)
@@ -235,7 +235,7 @@ class StartupFailureTest(unittest.IsolatedAsyncioTestCase):
             await self.assert_startup_rolls_back(
                 ServingConfig(port=free_port(), http_port=port),
                 use_ephemeral_grpc_port(grpc_ports.append),
-                f'Cannot bind models HTTP port {port}',
+                f'Cannot bind HTTP port {port}',
             )
         self.assertEqual(len(grpc_ports), 1)
         with socket.socket() as sock:

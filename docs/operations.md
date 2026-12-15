@@ -68,6 +68,68 @@ MODEL_DIR=/path/to/Qwen3-ASR-0.6B NPU=0 PORT=50011 bash scripts/serve_ascend310p
 | `DEADLINE_EXCEEDED` | 客户端 deadline 与服务超时取较小值；检查输入准备与生成耗时 |
 | 引擎故障或退出后资源未释放 | 应用和 vLLM 日志、当前实例子进程及设备资源；不从 API 侧销毁 Worker 拥有的设备对象 |
 
+## OpenAI 兼容接口
+
+HTTP 和 WebSocket 共用 `--http-port`（`QWEN_ASR_HTTP_PORT`），默认是 gRPC 端口加一。默认监听明文连接。成对设置 `--http-certfile` 和 `--http-keyfile`（环境变量 `QWEN_ASR_HTTP_CERTFILE` 和 `QWEN_ASR_HTTP_KEYFILE`）可启用同端口的 HTTPS 和 WSS。对外服务时由网关处理鉴权，并配置 WebSocket 升级、关闭 SSE 缓冲、按录音大小和处理时间调整上传上限和超时。
+
+用 `curl -fsS http://127.0.0.1:50052/v1/models` 查询就绪模型。列表只返回 `qwen3-asr`，旧模型名 `qwen3-asr-energy` 和 `qwen3-asr-firered` 返回 404。设置 `--vad-model-path`（`QWEN_ASR_VAD_MODEL_PATH`）后，Realtime 自动断句和 HTTP 长录音共用 FireRed，权重加载失败时服务启动失败。省略目录时共用能量阈值 VAD。
+
+### 文件与内嵌录音
+
+三种 POST 请求都需要 `model`。支持 WAV、MP3、MP4/M4A、FLAC、Ogg 和 WebM，使用第一条音轨。可选 `stream=true` 通过 SSE 接收转写增量。请求无状态，仅返回语音原文。附带文本用作转写上下文，省略时沿用服务的 `--context`。
+
+| 入口 | 输入 | 结果 |
+| --- | --- | --- |
+| `/v1/audio/transcriptions` | multipart `file`，可选 `language`、`prompt`、`chunking_strategy=auto` 和 `response_format` | 默认 JSON 的 `text`，非流式也支持 `response_format=text`。流式事件是 `transcript.text.delta` 和 `transcript.text.done` |
+| `/v1/chat/completions` | `messages` 中的用户内容块 `{"type":"input_audio","input_audio":{"format":"wav","data":"<Base64>"}}`，文字块类型为 `text` | `choices[0].message.content`，流式读取 `choices[0].delta.content`，成功以 `[DONE]` 结束 |
+| `/v1/responses` | `input` 消息列表中的用户内容块 `{"type":"input_audio","audio_url":"data:audio/wav;base64,<Base64>"}`，文字块类型为 `input_text`，可选 `instructions` | SDK 的 `output_text`，流式从 `response.created` 开始，读取 `response.output_text.delta`，以 `response.completed` 中的完整结果为准 |
+
+Chat 和 Responses 每次只接受一段内嵌录音。支持 user、system 和 developer 文本。Responses 也接受 `data:audio/pcm;base64,...` 的单声道 PCM16LE，需要在同一内容块设置 `"format":{"type":"audio/pcm","sample_rate":16000}`，采样率范围 8000–48000 Hz。远程 URL、文件 ID、多轮存储、工具调用、时间戳和 logprobs 等未支持参数返回 400。
+
+文件上限 256 MiB、7200 秒。内嵌音频上限按 Base64 编码后 50 MiB、解码后 1200 秒检查。两项限制都需满足。建议长会议使用文件上传。PyAV 将音频转换为 16 kHz 单声道 PCM16，按实际采样点检查长度。30 秒内直接识别，超过 30 秒时使用实例的 VAD，连续语音每 20 秒切分，按原顺序拼接。长录音完全静音时返回空文本。
+
+上传文件与长录音解码结果使用系统临时目录，按并发预留空间。最大文件解码期间每个请求可能同时持有 256 MiB 输入和约 220 MiB PCM。上传、解码、全部分段及响应占用一个共享的 `--max-inflight` 名额。单段推理使用 `--request-timeout`（默认 180 秒），整次 HTTP 转写使用 `--http-request-timeout`（`QWEN_ASR_HTTP_REQUEST_TIMEOUT`，默认 10800 秒）。长录音客户端需相应延长超时。
+
+超出大小或时长返回 413，容量不足或中文输出超限返回 429，引擎不可用返回 503，超时返回 504。SSE 已开始时，Chat 和文件转写报告 `error`，Responses 报告 `response.failed`。若未收到成功的结束事件，应将此次转写判为失败。
+
+### Realtime WebSocket
+
+连接 `ws://127.0.0.1:50052/v1/realtime?intent=transcription`。默认发送标准事件，追加 `&x_aha=v1` 启用 AHA 物理语音段和轮次事件。收到 `session.created` 后发送配置，例如手动提交模式使用以下消息。
+
+```json
+{
+  "type": "session.update",
+  "session": {
+    "type": "transcription",
+    "audio": {"input": {
+      "format": {"type": "audio/pcm", "rate": 16000},
+      "transcription": {"model": "qwen3-asr", "language": "zh"},
+      "turn_detection": null
+    }}
+  }
+}
+```
+
+等 `session.updated` 后发送 `input_audio_buffer.append`，字段 `audio` 为 16 或 24 kHz 单声道 PCM16LE 的 Base64。手动模式发送 `input_audio_buffer.commit` 提交。省略 `turn_detection` 时默认 `server_vad` 自动断句。`input_audio_buffer.clear` 清空尚未提交的音频。每次断句或提交后按 `item_id` 归并 `conversation.item.input_audio_transcription.delta` 和 `completed` 或 `failed`。WebSocket 断开会取消剩余任务，发送完毕后需在连接上等到终稿。
+
+### 命名软提示
+
+CUDA 实例启动时用 `--soft-prompt-file /path/to/prompts.safetensors` 或 `QWEN_ASR_SOFT_PROMPT_FILE` 加载 Richiamo 导出的张量。每个张量名可作为提示名称，例如 `names`。向量需使用同一底座训练，张量形状为 `[虚拟 token 数, 模型隐藏维度]`。Qwen3-ASR-0.6B 的隐藏维度为 1024。
+
+- **UxSpeech gRPC** 把 `<soft-prompt names>` 放在 `RecognitionConfig.hotwords` 的第一项，其余项目继续作为文本热词。
+- **Realtime WebSocket** 标准连接和开启 `x_aha=v1` 的连接都可把 `<soft-prompt names>` 放在 `session.audio.input.transcription.prompt` 的第一行，例如 `"<soft-prompt names>\n张三 李四"`。后续行继续作为文本提示。手动提交和自动断句均使用当前会话选定的提示。音频缓冲区为空时可将 `prompt` 设为空字符串以清除提示。
+
+启动时校验所有张量。选择器格式错误、实例未配置提示文件或名称不存在时，UxSpeech 返回 `INVALID_ARGUMENT`，Realtime 返回指向 `session.audio.input.transcription.prompt` 的 `invalid_request`。Realtime 更新失败时保留原会话配置。
+
+### Python 客户端
+
+[示例](../examples/openai_asr.py)使用 OpenAI Python SDK 调用五个入口。加 `--aha` 时再用 `aha-python` 运行一次手动提交。SDK 仅用于客户端和集成测试。可用当前环境的 pip 安装本地 wheel，路径按实际产物调整。
+
+```bash
+python -m pip install /path/to/aha_python-0.1.1-py3-none-any.whl
+python examples/openai_asr.py data-bin/2026-10-14/rita.wav --aha
+```
+
 ## 中文正文输出保护
 
 `--max-chinese-tokens-per-second`（`QWEN_ASR_MAX_CHINESE_TOKENS_PER_SECOND`）默认 `10`，设为 `0` 关闭。
@@ -91,7 +153,7 @@ poetry run python -m qwen_asr.commands.app serve --help
 poetry run python -m unittest discover -s tests -v
 ```
 
-`tests/unit/` 检查配置、导入边界、模型公共逻辑与文本；`tests/integration/` 检查假引擎、真实 gRPC 适配和生命周期；`tests/backends/` 检查平台实现。
+`tests/unit/` 检查配置、音频格式、导入边界、模型公共逻辑与文本。`tests/integration/` 检查假引擎、真实 gRPC、HTTP、WebSocket 传输和生命周期。OpenAI 和 AHA 客户端联调分别要求安装对应 SDK。`tests/backends/` 检查平台实现。
 按改动选择相关测试。完整测试中的部分用例依赖 Torch、vLLM、匹配的 Ascend 版本或显式硬件开关，先查看用例及 [runtime.py](../tests/runtime.py)；分别记录通过、失败、跳过和未执行。
 假引擎测试与跳过项不能替代实机模型验收。
 
@@ -136,12 +198,10 @@ git ls-tree -r --name-only ab1af60 docs/
 
 ## AHA gRPC 连续转写
 
-`/aha.grpc.v1.AhaRealtime/Connect` 与 UxSpeech 共用 `--port`。实例以明文 HTTP/2 提供 gRPC，部署网关可终止 TLS。对应协议及编解码映射源自 audio-harness 的 `038d832`。在上游 Python 环境中，将 `grpc.aio.insecure_channel(target)` 传给 `AhaGrpcClient` 即可直连。aha-flow 桌面客户端使用 WebSocket，可通过提供该传输的适配服务接入。
-
-`GET /v1/models` 在独立 HTTP 端口返回模型列表。使用 `curl -fsS http://127.0.0.1:50052/v1/models` 查询默认实例。列表首先返回 `qwen3-asr-energy`，配置 `--vad-model-path` 并完成 FireRed 预热后还会返回 `qwen3-asr-firered`。两条管线共用 ASR 实例。
+`/aha.grpc.v1.AhaRealtime/Connect` 与 UxSpeech 共用 `--port`。实例以明文 HTTP/2 提供 gRPC，部署网关可终止 TLS。对应协议及编解码映射源自 audio-harness 的 `038d832`。在上游 Python 环境中，将 `grpc.aio.insecure_channel(target)` 传给 `AhaGrpcClient` 即可直连。WebSocket 客户端可直连 [Realtime 入口](#realtime-websocket)。
 
 1. 建立双向流，metadata 传 `intent=transcription`。gRPC 的 AHA 扩展默认 v1。收到 `session.created` 后发送 `session.update`。
-2. 配置 `session.type=transcription` 和 `audio.input.format={type: "audio/pcm", rate: 16000}`，也支持 24000 Hz、单个 `language` 和 `prompt`。通过 `audio.input.transcription.model` 选择管线，首次省略时默认 energy。等 `session.updated` 回显有效配置再发音频。显式传入当前实例未提供的名称会返回 `model_not_found`，可在原连接纠正。开始收音后模型名固定，切换时需另建连接。
+2. 配置 `session.type=transcription` 和 `audio.input.format={type: "audio/pcm", rate: 16000}`，也支持 24000 Hz、单个 `language` 和 `prompt`。`audio.input.transcription.model` 只接受 `qwen3-asr`，省略时使用同一名称。等 `session.updated` 回显有效配置再发音频。其他模型名返回 `model_not_found`，可在原连接纠正。
 3. 每个 `input_audio_buffer.append.audio` 携带完整 PCM16LE 样本。自动模式按语音段发送标准起止、AHA 物理段起止与轮次完成事件。长句以约 20 秒为界分段。收到 `input_audio_buffer.committed` 后，按 `item_id` 归并正式转写 delta 和 completed/failed；边界毫秒数相对本次连接的全部输入。
 4. 设 `turn_detection: null` 后由客户端 commit。一轮手动提交可以拆为多个 20 秒内部识别块，归入同一 item。未提交手动缓冲最多 4 MiB。clear 丢弃尚未提交的音频。发送完可半关闭输入并继续读取，直到所有已提交项收尾。
 5. 自动模式显式提交纯静音返回 `input_audio_buffer_commit_no_speech`，空提交或已自动提交的重复提交返回 `input_audio_buffer_commit_empty`。错误携带请求的 event_id，参数错误提供字段路径。首版支持物理 VAD，语义 VAD 和降噪配置返回配置错误。

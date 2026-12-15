@@ -34,19 +34,23 @@ logger = logging.getLogger(__name__)
 class VLLMInferencer:
     """将 ASR 音频、语言和上下文转换为 vLLM 多模态请求。"""
 
-    def __init__(self, engine: GenerationEngine, processor, *, max_chinese_tokens_per_second: int):
+    def __init__(self, engine: GenerationEngine, processor, *, max_chinese_tokens_per_second: int, soft_prompts=None):
         self.engine = engine
         self.processor = processor
+        self.soft_prompts = soft_prompts or {}
         self.max_chinese_tokens_per_second = max_chinese_tokens_per_second
 
     def prepare(self, audio: np.ndarray, sample_rate: int, context: str = "",
-                language: Optional[str] = None) -> PreparedASRInput:
+                language: Optional[str] = None, *, soft_prompt: str | None = None) -> PreparedASRInput:
         """CPU 准备阶段；由 Pipeline 和音频解码合并提交到线程池。"""
         force_lang = self._normalize_force_language(language)
         prompt = self._build_text_prompt(context=context, force_language=force_lang)
-        return PreparedASRInput(
-            {"prompt": prompt, "multi_modal_data": {"audio": [(audio, sample_rate)]}},
-            len(audio), sample_rate, force_lang)
+        data = {"audio": [(audio, sample_rate)]}
+        if soft_prompt is not None:
+            if soft_prompt not in self.soft_prompts:
+                raise ValueError(f"Unknown soft prompt {soft_prompt!r}")
+            data["soft_prompt"] = [self.soft_prompts[soft_prompt]]
+        return PreparedASRInput({"prompt": prompt, "multi_modal_data": data}, len(audio), sample_rate, force_lang)
 
     async def transcribe_stream(self, inputs: PreparedASRInput) -> AsyncIterator[str]:
         """只编排异步生成，不在事件循环内执行 CPU 准备。"""

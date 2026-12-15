@@ -32,12 +32,14 @@ from vllm.multimodal.inputs import AudioItem, ModalityData, MultiModalDataDict, 
 from vllm.multimodal.parse import (
     AudioProcessorItems,
     DictEmbeddingItems,
+    EmbeddingItems,
     ModalityDataItems,
     MultiModalDataItems,
     MultiModalDataParser,
 )
 from vllm.multimodal.processing import (
     BaseProcessingInfo,
+    PromptIndexTargets,
     PromptReplacement,
     PromptUpdate,
 )
@@ -71,8 +73,11 @@ class Qwen3ASRProcessingInfo(BaseProcessingInfo):
         assert isinstance(feature_extractor, WhisperFeatureExtractor)
         return feature_extractor
 
+    def soft_prompt_max_tokens(self) -> int:
+        return getattr(self.ctx.get_hf_config(Qwen3ASRConfig), "soft_prompt_max_tokens", 0)
+
     def get_supported_mm_limits(self) -> Mapping[str, int | None]:
-        return {"audio": None}
+        return {"audio": None, **({"soft_prompt": 1} if self.soft_prompt_max_tokens() else {})}
 
     def get_data_parser(self) -> MultiModalDataParser:
         # vLLM 0.18 asks ProcessingInfo for the parser; older releases ask
@@ -111,13 +116,18 @@ class Qwen3ASRDummyInputsBuilder(BaseDummyInputsBuilder[Qwen3ASRProcessingInfo])
 
         audio_overrides = mm_options.get("audio") if mm_options else None
 
-        return {
+        data = {
             "audio": self._get_dummy_audios(
                 length=target_audio_length,
                 num_audios=num_audios,
                 overrides=audio_overrides,
             ),
         }
+        if num_prompts := mm_counts.get("soft_prompt", 0):
+            data["soft_prompt"] = [torch.zeros(
+                self.info.soft_prompt_max_tokens(), self.info.get_hf_config().text_config.hidden_size,
+            ) for _ in range(num_prompts)]
+        return data
 
 
 def _qwen3asr_field_config(hf_inputs: Mapping[str, torch.Tensor]):
@@ -132,6 +142,12 @@ def _qwen3asr_field_config(hf_inputs: Mapping[str, torch.Tensor]):
 
 
 class Qwen3ASRMultiModalDataParser(MultiModalDataParser):
+    def _get_subparsers(self):
+        return {**super()._get_subparsers(), "soft_prompt": self._parse_soft_prompt}
+
+    def _parse_soft_prompt(self, data):
+        return EmbeddingItems(data, "soft_prompt")
+
     def _parse_audio_data(
         self,
         data: dict[str, torch.Tensor] | ModalityData[AudioItem],
@@ -158,7 +174,16 @@ class Qwen3ASRMultiModalProcessor(
         hf_inputs: BatchFeature,
         hf_processor_mm_kwargs: Mapping[str, object],
     ) -> Mapping[str, MultiModalFieldConfig]:
-        return _qwen3asr_field_config(hf_inputs)
+        fields = _qwen3asr_field_config(hf_inputs)
+        if "soft_prompt_embeds" in hf_inputs:
+            fields["soft_prompt_embeds"] = MultiModalFieldConfig.batched("soft_prompt")
+        return fields
+
+    def _apply_hf_processor_main(self, prompt, mm_items, *args, **kwargs):
+        if "soft_prompt" in mm_items and isinstance(prompt, str):
+            # 音频在 HF 侧单独提取，随后与软提示一起由 vLLM 更新占位位置。
+            prompt = self.info.get_tokenizer().encode(prompt, add_special_tokens=False)
+        return super()._apply_hf_processor_main(prompt, mm_items, *args, **kwargs)
 
     def _get_prompt_updates(
         self,
@@ -200,10 +225,22 @@ class Qwen3ASRMultiModalProcessor(
 
             return [audio_token_id] * num_features
 
-        return [
+        updates = [
             PromptReplacement(
                 modality="audio",
                 target=audio_token,
                 replacement=get_replacement_qwen2_audio,
             ),
         ]
+        if "soft_prompt" in mm_items:
+            prompts = mm_items.get_items("soft_prompt", EmbeddingItems)
+            pad_id = tokenizer.pad_token_id
+            if pad_id is None or pad_id == audio_token_id:
+                pad_id = int(audio_token_id == 0)
+            # 零长度替换在前缀插入向量，与音频占位符使用相同的更新模式。
+            updates.append(PromptReplacement(
+                modality="soft_prompt",
+                target=PromptIndexTargets.start(),
+                replacement=lambda index: [pad_id] * prompts.get_feature_size(index),
+            ))
+        return updates

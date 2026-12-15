@@ -15,7 +15,7 @@ COPY . .
 # 安装当前包
 RUN poetry install
 
-# 暴露 gRPC 和 HTTP 模型列表端口
+# 暴露 gRPC 和 OpenAI HTTP / WebSocket 端口
 EXPOSE 50051 50052
 
 # 默认入口

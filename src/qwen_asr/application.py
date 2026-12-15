@@ -52,6 +52,8 @@ async def _startup_or_stop(start, stop, timeout, name):
 def resolve_configuration(name: BackendName, options: EngineOptions, serving: ServingConfig, decode=None):
     name = BackendName(name)
     backend = get_backend(name)
+    if serving.soft_prompt_file is not None and name != BackendName.CUDA:
+        raise ValueError("soft-prompt-file is supported on the CUDA backend")
     if decode is not None:
         if name != BackendName.ASCEND_910B:
             raise ValueError("Decode optimizations require the ascend-910b backend")
@@ -112,12 +114,28 @@ async def serve(name: BackendName, options: EngineOptions, serving: ServingConfi
         from qwen_asr.engines.vllm.engine import VLLMEngine
         from qwen_asr.inferencers.pipeline import ASRPipeline
         from qwen_asr.inferencers.vllm import VLLMInferencer
-        from qwen_asr.servicer.models_http import ModelsHTTPServer
+        from qwen_asr.servicer.http.server import HTTPServer
+        from qwen_asr.servicer.resources import ServiceResources
         from qwen_asr.servicer.server import GRPCServer
 
         from qwen_asr.vad.engine import VadEngine
 
         validate_device(backend)
+        prompts = {}
+        if serving.soft_prompt_file is not None:
+            from qwen_asr.inferencers.soft_prompt import load_prompts
+
+            prompts = load_prompts(serving.soft_prompt_file, config.model, config.arguments["max_model_len"])
+            config = replace(config, arguments={
+                **config.arguments,
+                "enable_mm_embeds": True,
+                "limit_mm_per_prompt": {**config.arguments.get("limit_mm_per_prompt", {}), "soft_prompt": 1},
+                "hf_overrides": {
+                    **config.arguments.get("hf_overrides", {}),
+                    "soft_prompt_max_tokens": max(tensor.shape[0] for tensor in prompts.values()),
+                },
+            })
+            logger.info("Loaded %d soft prompts keys=%r", len(prompts), sorted(prompts))
         vad = VadEngine(serving.vad_model_path, serving.vad_device)
         if not await _startup_or_stop(vad.start, stop, vad.client.config.startup_timeout_s, "VAD startup"):
             return
@@ -128,18 +146,19 @@ async def serve(name: BackendName, options: EngineOptions, serving: ServingConfi
         engine = VLLMEngine.load(config)
         preprocessing = Preprocessor(threads=serving.preprocess_threads, capacity=serving.max_inflight)
         inferencer = VLLMInferencer(engine, processor,
-            max_chinese_tokens_per_second=serving.max_chinese_tokens_per_second)
+            max_chinese_tokens_per_second=serving.max_chinese_tokens_per_second, soft_prompts=prompts)
         pipeline = ASRPipeline(inferencer, preprocessing,
                                inline_audio_bytes=backend.inline_audio_bytes)
         logger.info("Warming ASR frontend before accepting RPCs")
         if not await warm_frontend_or_stop(pipeline, stop):
             return
-        server = GRPCServer(pipeline, serving, vad)
+        resources = ServiceResources(pipeline, serving, vad, soft_prompt_names=frozenset(prompts))
+        server = GRPCServer(resources)
         await server.start()
-        http = ModelsHTTPServer(server.models, serving.shutdown_grace)
+        http = HTTPServer(resources)
         await http.start(serving.models_port)
-        logger.info("ASR ready: backend=%s model=%s max_inflight=%d inline_audio_bytes=%d engine=%s",
-                    name.value, config.model, serving.max_inflight,
+        logger.info("ASR ready: backend=%s model=%s vad=%s max_inflight=%d inline_audio_bytes=%d engine=%s",
+                    name.value, config.model, resources.vad_detector.value, serving.max_inflight,
                     backend.inline_audio_bytes, config.arguments)
         await supervise(engine, server, stop, vad, http)
     finally:
